@@ -1,0 +1,2310 @@
+{
+  "metadata": {
+    "version": "3.0",
+    "total_species": 32,
+    "description": "Updated with 20 Accipitridae birds"
+  },
+  "reference_data": {
+    "shapes": [
+      {
+        "id": "Anatidae",
+        "name": "Anatidae (Ducks)",
+        "icon": "id_shape_anatidae"
+      },
+      {
+        "id": "Ardeidae",
+        "name": "Ardeidae (Herons)",
+        "icon": "id_shape_ardeidae"
+      },
+      {
+        "id": "Accipitridae",
+        "name": "Accipitridae (Kites)",
+        "icon": "id_shape_accipitridae"
+      },
+      {
+        "id": "Strigidae",
+        "name": "Strigidae (Owls)",
+        "icon": "id_shape_strigidae"
+      },
+      {
+        "id": "Charadriidae",
+        "name": "Charadriidae (Waders)",
+        "icon": "id_shape_charadriidae"
+      },
+      {
+        "id": "Phasianidae",
+        "name": "Phasianidae (Gamebirds)",
+        "icon": "id_shape_phasianidae"
+      },
+      {
+        "id": "Columbidae",
+        "name": "Columbidae (Pigeons)",
+        "icon": "id_shape_columbidae"
+      },
+      {
+        "id": "Psittaculidae",
+        "name": "Psittaculidae (Parakeets)",
+        "icon": "id_shape_psittaculidae"
+      },
+      {
+        "id": "Apodidae",
+        "name": "Apodidae (Aerialists)",
+        "icon": "id_shape_apodidae"
+      },
+      {
+        "id": "Alcedinidae",
+        "name": "Alcedinidae (Kingfishers)",
+        "icon": "id_shape_alcedinidae"
+      },
+      {
+        "id": "Picidae",
+        "name": "Picidae (Woodpeckers)",
+        "icon": "id_shape_picidae"
+      },
+      {
+        "id": "Corvidae",
+        "name": "Corvidae (Crows)",
+        "icon": "id_shape_corvidae"
+      },
+      {
+        "id": "Muscicapidae",
+        "name": "Muscicapidae (Songbirds)",
+        "icon": "id_shape_muscicapidae"
+      },
+      {
+        "id": "Pycnonotidae",
+        "name": "Pycnonotidae (Small Perchers)",
+        "icon": "id_shape_pycnonotidae"
+      },
+      {
+        "id": "Nectariniidae",
+        "name": "Nectariniidae (Tiny Perchers)",
+        "icon": "id_shape_nectariniidae"
+      },
+      {
+        "id": "Passeridae_Fringillidae",
+        "name": "Passeridae / Fringillidae (Finches & Sparrows)",
+        "icon": "id_shape_passeridae"
+      }
+    ],
+    "fieldMarks": [
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a00000001",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Back"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Beak"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a00000003",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Crown"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a00000004",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Eye"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a00000005",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Facemask"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a00000006",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Leg"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a00000007",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Neck"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a00000008",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Tail"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a00000009",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Throat"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a0000000a",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Underparts"
+      },
+      {
+        "id": "3a1b9d2e-1f55-4c3a-9b10-001a0000000b",
+        "shapeId": "Passeridae_Fringillidae",
+        "area": "Wings"
+      },
+      {
+        "id": "b0fb6b2d-0368-4153-a23b-1eff94ce87f0",
+        "shapeId": "Accipitridae",
+        "area": "Back"
+      },
+      {
+        "id": "f3a15a8f-5430-4c8d-aecf-04d3b77d4944",
+        "shapeId": "Accipitridae",
+        "area": "Crown"
+      },
+      {
+        "id": "f07be23a-3a27-4ec0-918b-16c1f9d2c360",
+        "shapeId": "Accipitridae",
+        "area": "Neck"
+      },
+      {
+        "id": "f917451b-8cbb-4544-95e1-6ad157382c80",
+        "shapeId": "Accipitridae",
+        "area": "Throat"
+      },
+      {
+        "id": "9db374e3-7cee-4299-96cd-38ac86e81f73",
+        "shapeId": "Accipitridae",
+        "area": "Underparts"
+      },
+      {
+        "id": "b554d4c8-736e-4854-be9a-b03af359aa79",
+        "shapeId": "Accipitridae",
+        "area": "Wings"
+      },
+      {
+        "id": "8f6648bf-31cf-4804-8253-8098a01b1e1c",
+        "shapeId": "Accipitridae",
+        "area": "Tail"
+      },
+      {
+        "id": "4f5ed235-4fd6-48df-87fa-bdc3cc65318c",
+        "shapeId": "Accipitridae",
+        "area": "Leg"
+      },
+      {
+        "id": "1805dd3f-8025-4e4c-bcf7-0dcc157f2321",
+        "shapeId": "Accipitridae",
+        "area": "Eye"
+      }
+    ],
+    "variants": [
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000001",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000001",
+        "name": "Solid"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000002",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000001",
+        "name": "Iridescent"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000003",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000001",
+        "name": "Streaked"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000004",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000001",
+        "name": "Mottled"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000005",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "name": "Hooked"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000006",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "name": "Default"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000007",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "name": "Curved"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000008",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "name": "Spoon-shaped"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000009",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "name": "Short"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000000a",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "name": "Long"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000000b",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "name": "Heavy"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000000c",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "name": "Pale"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000000d",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000002",
+        "name": "Casque"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000000e",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000003",
+        "name": "Solid"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000000f",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000003",
+        "name": "Striped"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000010",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000003",
+        "name": "Crest"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000011",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000003",
+        "name": "Cap"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000012",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000004",
+        "name": "Ring"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000013",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000004",
+        "name": "Solid"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000014",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000004",
+        "name": "Mask"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000015",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000005",
+        "name": "Masked"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000016",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000005",
+        "name": "Earpatched"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000017",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000005",
+        "name": "Eyeline"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000018",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000005",
+        "name": "Lore-Pointed"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000019",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000005",
+        "name": "Moustached"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000001a",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000006",
+        "name": "Long"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000001b",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000006",
+        "name": "Short"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000001c",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000006",
+        "name": "Pink"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000001d",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000006",
+        "name": "Yellow"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000001e",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000007",
+        "name": "Bibbed"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000001f",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000007",
+        "name": "Ring"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000020",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000007",
+        "name": "Naped"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000021",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000007",
+        "name": "Ruffed"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000022",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000008",
+        "name": "Long"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000023",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000008",
+        "name": "Short"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000024",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000008",
+        "name": "Forked"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000025",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000008",
+        "name": "Square"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000026",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000008",
+        "name": "Notched"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000027",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000008",
+        "name": "Rufous"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000028",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000008",
+        "name": "Train"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000029",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000009",
+        "name": "Solid"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000002a",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000009",
+        "name": "Patch"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000002b",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a00000009",
+        "name": "White"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000002c",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000a",
+        "name": "Banded"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000002d",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000a",
+        "name": "Barred"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000002e",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000a",
+        "name": "Bibbed"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-00000000002f",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000a",
+        "name": "Pale"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000030",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000a",
+        "name": "Solid"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000031",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000a",
+        "name": "Spotted"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000032",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000a",
+        "name": "White"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000033",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000b",
+        "name": "Solid"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000034",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000b",
+        "name": "Bar"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000035",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000b",
+        "name": "Striped"
+      },
+      {
+        "id": "6a1f0000-0000-0000-0000-000000000036",
+        "fieldMarkId": "3a1b9d2e-1f55-4c3a-9b10-001a0000000b",
+        "name": "Patch"
+      },
+      {
+        "id": "02114048-4cfa-441d-af71-612abbff8f99",
+        "fieldMarkId": "b0fb6b2d-0368-4153-a23b-1eff94ce87f0",
+        "name": "Plain"
+      },
+      {
+        "id": "2451fcad-2ab7-42e4-90a7-3c4e48939121",
+        "fieldMarkId": "b0fb6b2d-0368-4153-a23b-1eff94ce87f0",
+        "name": "Streaked"
+      },
+      {
+        "id": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf",
+        "fieldMarkId": "f3a15a8f-5430-4c8d-aecf-04d3b77d4944",
+        "name": "Plain"
+      },
+      {
+        "id": "e119b716-91c4-4f76-bbfc-bb65a6a64045",
+        "fieldMarkId": "f3a15a8f-5430-4c8d-aecf-04d3b77d4944",
+        "name": "Streaked"
+      },
+      {
+        "id": "7331bc62-9d9f-4d42-9925-4ece29ca6972",
+        "fieldMarkId": "1805dd3f-8025-4e4c-bcf7-0dcc157f2321",
+        "name": "Plain"
+      },
+      {
+        "id": "ec066f2c-a72a-43d1-942b-81d223dab482",
+        "fieldMarkId": "1805dd3f-8025-4e4c-bcf7-0dcc157f2321",
+        "name": "Eyeline"
+      },
+      {
+        "id": "f7e1afbb-8bba-4056-807c-c42dccb84d92",
+        "fieldMarkId": "f07be23a-3a27-4ec0-918b-16c1f9d2c360",
+        "name": "Plain"
+      },
+      {
+        "id": "0aebb638-34b8-4e21-b10c-a34266591bdb",
+        "fieldMarkId": "f07be23a-3a27-4ec0-918b-16c1f9d2c360",
+        "name": "Collared"
+      },
+      {
+        "id": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85",
+        "fieldMarkId": "9db374e3-7cee-4299-96cd-38ac86e81f73",
+        "name": "Plain"
+      },
+      {
+        "id": "905ebe36-a791-484c-a664-9118d23d99ff",
+        "fieldMarkId": "9db374e3-7cee-4299-96cd-38ac86e81f73",
+        "name": "Streaked"
+      },
+      {
+        "id": "64e58edf-7757-4bed-b307-d3430c1e5bad",
+        "fieldMarkId": "b554d4c8-736e-4854-be9a-b03af359aa79",
+        "name": "Plain"
+      },
+      {
+        "id": "65d578c6-3e5f-4ae7-aabe-1d3ee63e7379",
+        "fieldMarkId": "b554d4c8-736e-4854-be9a-b03af359aa79",
+        "name": "Wing-bars"
+      },
+      {
+        "id": "5943df75-0c35-4c89-afb6-7ad69ffdeee7",
+        "fieldMarkId": "8f6648bf-31cf-4804-8253-8098a01b1e1c",
+        "name": "Plain"
+      },
+      {
+        "id": "9771b11d-6a92-4cec-b6c8-409eda88422f",
+        "fieldMarkId": "8f6648bf-31cf-4804-8253-8098a01b1e1c",
+        "name": "Banded"
+      },
+      {
+        "id": "8bf48b6f-0436-4bdf-9375-245a287cf77d",
+        "fieldMarkId": "4f5ed235-4fd6-48df-87fa-bdc3cc65318c",
+        "name": "Plain"
+      },
+      {
+        "id": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d",
+        "fieldMarkId": "4f5ed235-4fd6-48df-87fa-bdc3cc65318c",
+        "name": "Feathered"
+      },
+      {
+        "id": "4ad6eaed-0c4a-4efe-adc4-9b5bb670ac00",
+        "fieldMarkId": "f3a15a8f-5430-4c8d-aecf-04d3b77d4944",
+        "name": "Crested"
+      },
+      {
+        "id": "ec066f2c-a72a-43d1-942b-81d223dab4ff",
+        "fieldMarkId": "1805dd3f-8025-4e4c-bcf7-0dcc157f2321",
+        "name": "Mask"
+      },
+      {
+        "id": "ec066f2c-a72a-43d1-942b-81d223dab5ee",
+        "fieldMarkId": "1805dd3f-8025-4e4c-bcf7-0dcc157f2321",
+        "name": "Eye-ring"
+      },
+      {
+        "id": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8b",
+        "fieldMarkId": "9db374e3-7cee-4299-96cd-38ac86e81f73",
+        "name": "Barred"
+      },
+      {
+        "id": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8c",
+        "fieldMarkId": "9db374e3-7cee-4299-96cd-38ac86e81f73",
+        "name": "Spotted"
+      },
+      {
+        "id": "65d578c6-3e5f-4ae7-aabe-1d3ee63e7370",
+        "fieldMarkId": "b554d4c8-736e-4854-be9a-b03af359aa79",
+        "name": "Patches"
+      },
+      {
+        "id": "2451fcad-2ab7-42e4-90a7-3c4e48939121",
+        "fieldMarkId": "b0fb6b2d-0368-4153-a23b-1eff94ce87f0",
+        "name": "Spotted"
+      },
+      {
+        "id": "0fd60380-775b-4948-8d4f-b10fce3ae000",
+        "fieldMarkId": "f917451b-8cbb-4544-95e1-6ad157382c80",
+        "name": "Plain"
+      },
+      {
+        "id": "0fd60380-775b-4948-8d4f-b10fce3ae001",
+        "fieldMarkId": "f917451b-8cbb-4544-95e1-6ad157382c80",
+        "name": "Bib"
+      },
+      {
+        "id": "0fd60380-775b-4948-8d4f-b10fce3ae002",
+        "fieldMarkId": "f917451b-8cbb-4544-95e1-6ad157382c80",
+        "name": "Spotted"
+      },
+      {
+        "id": "0fd60380-775b-4948-8d4f-b10fce3ae003",
+        "fieldMarkId": "f917451b-8cbb-4544-95e1-6ad157382c80",
+        "name": "Malar-striped"
+      }
+    ]
+  },
+  "birds": [
+    {
+      "commonName": "House Sparrow",
+      "scientificName": "Passer domesticus",
+      "staticImageName": "house_sparrow",
+      "family": "Passeridae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "common",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Crown",
+          "variantId": "6a1f0000-0000-0000-0000-000000000011"
+        },
+        {
+          "area": "Back",
+          "variantId": "6a1f0000-0000-0000-0000-000000000003"
+        },
+        {
+          "area": "Beak",
+          "variantId": "6a1f0000-0000-0000-0000-000000000006"
+        }
+      ],
+      "likelySpot": "Wetlands",
+      "bird_id": "550e8400-e29b-41d4-a716-446655440001"
+    },
+    {
+      "commonName": "Red Avadavat",
+      "scientificName": "Amandava amandava",
+      "staticImageName": "red_avadavat",
+      "family": "Estrildidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "common",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Underparts",
+          "variantId": "6a1f0000-0000-0000-0000-000000000031"
+        },
+        {
+          "area": "Wings",
+          "variantId": "6a1f0000-0000-0000-0000-000000000033"
+        },
+        {
+          "area": "Beak",
+          "variantId": "6a1f0000-0000-0000-0000-000000000009"
+        }
+      ],
+      "likelySpot": "Open Sea",
+      "bird_id": "550e8400-e29b-41d4-a716-446655440002"
+    },
+    {
+      "commonName": "Baya Weaver",
+      "scientificName": "Ploceus philippinus",
+      "staticImageName": "baya_weaver",
+      "family": "Ploceidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "common",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Crown",
+          "variantId": "6a1f0000-0000-0000-0000-00000000000e"
+        },
+        {
+          "area": "Back",
+          "variantId": "6a1f0000-0000-0000-0000-000000000003"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "6a1f0000-0000-0000-0000-000000000030"
+        }
+      ],
+      "likelySpot": "Sky",
+      "bird_id": "550e8400-e29b-41d4-a716-446655440003"
+    },
+    {
+      "commonName": "White-rumped Munia",
+      "scientificName": "Lonchura striata",
+      "staticImageName": "white_rumped_munia",
+      "family": "Estrildidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "common",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "6a1f0000-0000-0000-0000-000000000003"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "6a1f0000-0000-0000-0000-000000000032"
+        },
+        {
+          "area": "Beak",
+          "variantId": "6a1f0000-0000-0000-0000-000000000009"
+        }
+      ],
+      "likelySpot": "Treetop",
+      "bird_id": "550e8400-e29b-41d4-a716-446655440004"
+    },
+    {
+      "commonName": "Scaly-breasted Munia",
+      "scientificName": "Lonchura punctulata",
+      "staticImageName": "scaly_breasted_munia",
+      "family": "Estrildidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "common",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Underparts",
+          "variantId": "6a1f0000-0000-0000-0000-00000000002d"
+        },
+        {
+          "area": "Crown",
+          "variantId": "6a1f0000-0000-0000-0000-00000000000e"
+        },
+        {
+          "area": "Tail",
+          "variantId": "6a1f0000-0000-0000-0000-000000000023"
+        }
+      ],
+      "likelySpot": "Bush",
+      "bird_id": "550e8400-e29b-41d4-a716-446655440005"
+    },
+    {
+      "commonName": "Indian Silverbill",
+      "scientificName": "Euodice malabarica",
+      "staticImageName": "indian_silverbill",
+      "family": "Estrildidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "common",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Underparts",
+          "variantId": "6a1f0000-0000-0000-0000-000000000032"
+        },
+        {
+          "area": "Back",
+          "variantId": "6a1f0000-0000-0000-0000-000000000001"
+        },
+        {
+          "area": "Tail",
+          "variantId": "6a1f0000-0000-0000-0000-000000000023"
+        }
+      ],
+      "likelySpot": "Ground",
+      "bird_id": "550e8400-e29b-41d4-a716-446655440006"
+    },
+    {
+      "commonName": "Common Rosefinch",
+      "scientificName": "Carpodacus erythrinus",
+      "staticImageName": "common_rosefinch",
+      "family": "Fringillidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Crown",
+          "variantId": "6a1f0000-0000-0000-0000-00000000000e"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "6a1f0000-0000-0000-0000-000000000030"
+        },
+        {
+          "area": "Beak",
+          "variantId": "6a1f0000-0000-0000-0000-000000000009"
+        }
+      ],
+      "likelySpot": "Open Sea",
+      "bird_id": "550e8400-e29b-41d4-a716-446655440008"
+    },
+    {
+      "commonName": "European Goldfinch",
+      "scientificName": "Carduelis carduelis",
+      "staticImageName": "european_goldfinch",
+      "family": "Fringillidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Facemask",
+          "variantId": "6a1f0000-0000-0000-0000-000000000015"
+        },
+        {
+          "area": "Wings",
+          "variantId": "6a1f0000-0000-0000-0000-000000000036"
+        },
+        {
+          "area": "Beak",
+          "variantId": "6a1f0000-0000-0000-0000-000000000009"
+        }
+      ],
+      "likelySpot": "Sky",
+      "bird_id": "550e8400-e29b-41d4-a716-446655440009"
+    },
+    {
+      "commonName": "Black-headed Greenfinch",
+      "scientificName": "Chloris ambigua",
+      "staticImageName": "black_headed_greenfinch",
+      "family": "Fringillidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Crown",
+          "variantId": "6a1f0000-0000-0000-0000-00000000000e"
+        },
+        {
+          "area": "Wings",
+          "variantId": "6a1f0000-0000-0000-0000-000000000034"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "6a1f0000-0000-0000-0000-000000000030"
+        }
+      ],
+      "likelySpot": "Wetlands",
+      "bird_id": "550e8400-e29b-41d4-a716-446655440010"
+    },
+    {
+      "commonName": "Spectacled Finch",
+      "scientificName": "Callacanthis burtoni",
+      "staticImageName": "spectacled_finch",
+      "family": "Fringillidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "rare",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [],
+      "likelySpot": "Wetlands",
+      "bird_id": "f6f97e0d-24e2-4965-84f0-248fa70f0ddb"
+    },
+    {
+      "commonName": "Russet Sparrow",
+      "scientificName": "Passer cinnamomeus",
+      "staticImageName": "russet_sparrow",
+      "family": "Passeridae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "rare",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [],
+      "likelySpot": "Open Sea",
+      "bird_id": "b28ae7f6-6c53-4fc8-83de-f77eea8bfa8d"
+    },
+    {
+      "commonName": "Pink-browed Rosefinch",
+      "scientificName": "Carpodacus rodochroa",
+      "staticImageName": "pink_browed_rosefinch",
+      "family": "Fringillidae",
+      "order_name": "Passeriformes",
+      "rarityLevel": "rare",
+      "shape_id": "Passeridae_Fringillidae",
+      "size_category": 1,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [],
+      "likelySpot": "Ground",
+      "bird_id": "cfa8e3d9-be7c-4837-92fa-2866efa42a88"
+    },
+    {
+      "commonName": "Black Kite",
+      "scientificName": "Milvus migrans",
+      "staticImageName": "black_kite",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "common",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "5943df75-0c35-4c89-afb6-7ad69ffdeee7"
+        },
+        {
+          "area": "Leg",
+          "variantId": "8bf48b6f-0436-4bdf-9375-245a287cf77d"
+        }
+      ],
+      "bird_id": "8331033f-c993-44bf-96b0-ce68faca9a0b",
+      "likelySpot": "Urban"
+    },
+    {
+      "commonName": "Brahminy Kite",
+      "scientificName": "Haliastur indus",
+      "staticImageName": "brahminy_kite",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "common",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "5943df75-0c35-4c89-afb6-7ad69ffdeee7"
+        },
+        {
+          "area": "Leg",
+          "variantId": "8bf48b6f-0436-4bdf-9375-245a287cf77d"
+        }
+      ],
+      "likelySpot": "Coastal",
+      "bird_id": "d737353f-8fef-4493-9283-3073b7f9e153"
+    },
+    {
+      "commonName": "Black-winged Kite",
+      "scientificName": "Elanus caeruleus",
+      "staticImageName": "black_winged_kite",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 3,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "ec066f2c-a72a-43d1-942b-81d223dab4ff"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85"
+        },
+        {
+          "area": "Wings",
+          "variantId": "65d578c6-3e5f-4ae7-aabe-1d3ee63e7370"
+        },
+        {
+          "area": "Tail",
+          "variantId": "5943df75-0c35-4c89-afb6-7ad69ffdeee7"
+        },
+        {
+          "area": "Leg",
+          "variantId": "8bf48b6f-0436-4bdf-9375-245a287cf77d"
+        }
+      ],
+      "likelySpot": "Wetlands",
+      "bird_id": "a7aa89f7-7979-4979-89e8-336b08ba0d06"
+    },
+    {
+      "commonName": "Shikra",
+      "scientificName": "Accipiter badius",
+      "staticImageName": "shikra",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "common",
+      "shape_id": "Accipitridae",
+      "size_category": 2,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8b"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "8bf48b6f-0436-4bdf-9375-245a287cf77d"
+        }
+      ],
+      "likelySpot": "Forest Edge",
+      "bird_id": "e14e79f9-fca6-45de-bf70-8722cc15d17a"
+    },
+    {
+      "commonName": "Eurasian Sparrowhawk",
+      "scientificName": "Accipiter nisus",
+      "staticImageName": "eurasian_sparrowhawk",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 2,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8b"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "8bf48b6f-0436-4bdf-9375-245a287cf77d"
+        }
+      ],
+      "likelySpot": "Forest",
+      "bird_id": "57b1e3e0-cd55-4246-a9b9-9c2ab0da90b6"
+    },
+    {
+      "commonName": "Crested Serpent Eagle",
+      "scientificName": "Spilornis cheela",
+      "staticImageName": "crested_serpent_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670ac00"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8c"
+        },
+        {
+          "area": "Wings",
+          "variantId": "65d578c6-3e5f-4ae7-aabe-1d3ee63e7370"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "8bf48b6f-0436-4bdf-9375-245a287cf77d"
+        }
+      ],
+      "likelySpot": "Forest",
+      "bird_id": "90ec8e06-b1d2-48a3-b929-fcba9a967b5f"
+    },
+    {
+      "commonName": "Changeable Hawk-Eagle",
+      "scientificName": "Nisaetus cirrhatus",
+      "staticImageName": "changeable_hawk_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670ac00"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "905ebe36-a791-484c-a664-9118d23d99ff"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Forest",
+      "bird_id": "e51a518f-5679-4de4-9aa5-51b9b90ed2df"
+    },
+    {
+      "commonName": "Booted Eagle",
+      "scientificName": "Hieraaetus pennatus",
+      "staticImageName": "booted_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "rare",
+      "shape_id": "Accipitridae",
+      "size_category": 3,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85"
+        },
+        {
+          "area": "Wings",
+          "variantId": "65d578c6-3e5f-4ae7-aabe-1d3ee63e7370"
+        },
+        {
+          "area": "Tail",
+          "variantId": "5943df75-0c35-4c89-afb6-7ad69ffdeee7"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Hills",
+      "bird_id": "b60e49e0-b73e-47b7-9e97-72f8d9cea2cb"
+    },
+    {
+      "commonName": "Tawny Eagle",
+      "scientificName": "Aquila rapax",
+      "staticImageName": "tawny_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "5943df75-0c35-4c89-afb6-7ad69ffdeee7"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Open Country",
+      "bird_id": "15fc39a9-3845-40d1-8118-aeb9f3fe7603"
+    },
+    {
+      "commonName": "Steppe Eagle",
+      "scientificName": "Aquila nipalensis",
+      "staticImageName": "steppe_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "5943df75-0c35-4c89-afb6-7ad69ffdeee7"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Open Country",
+      "bird_id": "bb14dc64-cdb2-43ea-9610-b908931c66dc"
+    },
+    {
+      "commonName": "Bonelli's Eagle",
+      "scientificName": "Aquila fasciata",
+      "staticImageName": "bonellis_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "rare",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "905ebe36-a791-484c-a664-9118d23d99ff"
+        },
+        {
+          "area": "Wings",
+          "variantId": "65d578c6-3e5f-4ae7-aabe-1d3ee63e7370"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Hills",
+      "bird_id": "c4e762ab-5ec2-48b5-a6c1-3b29ec2c5961"
+    },
+    {
+      "commonName": "Indian Spotted Eagle",
+      "scientificName": "Clanga hastata",
+      "staticImageName": "indian_spotted_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "rare",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "2451fcad-2ab7-42e4-90a7-3c4e48939100"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8c"
+        },
+        {
+          "area": "Wings",
+          "variantId": "65d578c6-3e5f-4ae7-aabe-1d3ee63e7370"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Forest",
+      "bird_id": "5244d612-d1da-4395-a432-87c9b886592c"
+    },
+    {
+      "commonName": "Greater Spotted Eagle",
+      "scientificName": "Clanga clanga",
+      "staticImageName": "greater_spotted_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "rare",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "2451fcad-2ab7-42e4-90a7-3c4e48939100"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8c"
+        },
+        {
+          "area": "Wings",
+          "variantId": "65d578c6-3e5f-4ae7-aabe-1d3ee63e7370"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Wetlands",
+      "bird_id": "589343e9-73cd-4d1d-a834-0091a169d120"
+    },
+    {
+      "commonName": "Oriental Honey Buzzard",
+      "scientificName": "Pernis ptilorhynchus",
+      "staticImageName": "oriental_honey_buzzard",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "ec066f2c-a72a-43d1-942b-81d223dab4ff"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8b"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "8bf48b6f-0436-4bdf-9375-245a287cf77d"
+        }
+      ],
+      "likelySpot": "Forest",
+      "bird_id": "a0ed5657-702f-42af-8ae5-99476d47c5b5"
+    },
+    {
+      "commonName": "White-eyed Buzzard",
+      "scientificName": "Butastur teesa",
+      "staticImageName": "white_eyed_buzzard",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 3,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "ec066f2c-a72a-43d1-942b-81d223dab5ee"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8b"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "8bf48b6f-0436-4bdf-9375-245a287cf77d"
+        }
+      ],
+      "likelySpot": "Open Country",
+      "bird_id": "edc3d5fd-793b-4ad1-afd4-dbf052c7caa7"
+    },
+    {
+      "commonName": "Long-legged Buzzard",
+      "scientificName": "Buteo rufinus",
+      "staticImageName": "long_legged_buzzard",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "rare",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "8bf48b6f-0436-4bdf-9375-245a287cf77d"
+        }
+      ],
+      "likelySpot": "Hills",
+      "bird_id": "7d80f27e-3f1d-4cee-9321-8e894dce10f8"
+    },
+    {
+      "commonName": "Short-toed Snake Eagle",
+      "scientificName": "Circaetus gallicus",
+      "staticImageName": "short_toed_snake_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e8c"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Open Country",
+      "bird_id": "9f02075d-f7b0-4b1c-990e-9116c8e739cf"
+    },
+    {
+      "commonName": "Crested Hawk-Eagle",
+      "scientificName": "Nisaetus nipalensis",
+      "staticImageName": "crested_hawk_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670ac00"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "905ebe36-a791-484c-a664-9118d23d99ff"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "9771b11d-6a92-4cec-b6c8-409eda88422f"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Forest",
+      "bird_id": "9800fb1e-fd4b-4cd7-beb1-c23405cb83bb"
+    },
+    {
+      "commonName": "Black Eagle",
+      "scientificName": "Ictinaetus malaiensis",
+      "staticImageName": "black_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "uncommon",
+      "shape_id": "Accipitridae",
+      "size_category": 4,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "5943df75-0c35-4c89-afb6-7ad69ffdeee7"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Forest",
+      "bird_id": "384f719c-ef52-48b5-92a6-1ecca035c591"
+    },
+    {
+      "commonName": "Rufous-bellied Eagle",
+      "scientificName": "Lophotriorchis kienerii",
+      "staticImageName": "rufous_bellied_eagle",
+      "family": "Accipitridae",
+      "order_name": "Accipitriformes",
+      "rarityLevel": "rare",
+      "shape_id": "Accipitridae",
+      "size_category": 3,
+      "validMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "fieldMarkData": [
+        {
+          "area": "Back",
+          "variantId": "02114048-4cfa-441d-af71-612abbff8f99"
+        },
+        {
+          "area": "Crown",
+          "variantId": "4ad6eaed-0c4a-4efe-adc4-9b5bb670adbf"
+        },
+        {
+          "area": "Eye",
+          "variantId": "7331bc62-9d9f-4d42-9925-4ece29ca6972"
+        },
+        {
+          "area": "Neck",
+          "variantId": "f7e1afbb-8bba-4056-807c-c42dccb84d92"
+        },
+        {
+          "area": "Throat",
+          "variantId": "0fd60380-775b-4948-8d4f-b10fce3ae000"
+        },
+        {
+          "area": "Underparts",
+          "variantId": "05fa82a5-bfd8-48da-86e4-2f024ddb3e85"
+        },
+        {
+          "area": "Wings",
+          "variantId": "64e58edf-7757-4bed-b307-d3430c1e5bad"
+        },
+        {
+          "area": "Tail",
+          "variantId": "5943df75-0c35-4c89-afb6-7ad69ffdeee7"
+        },
+        {
+          "area": "Leg",
+          "variantId": "dc28e5e9-64d4-4278-9fa9-5bd3b7b1c85d"
+        }
+      ],
+      "likelySpot": "Forest",
+      "bird_id": "e175b2af-3efe-456d-bacb-ff76e2625a2f"
+    }
+  ]
+}
