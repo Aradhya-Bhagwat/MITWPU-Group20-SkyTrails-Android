@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/services/image_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/bird_network_image.dart';
 import '../models/home_models.dart';
 
 /// "Your Area" migration card matching iOS `NewMigrationCollectionViewCell.swift`
@@ -12,11 +12,17 @@ import '../models/home_models.dart';
 class YourAreaCard extends StatelessWidget {
   final HotspotPrediction hotspot;
   final VoidCallback? onCardTap;
+  final Set<String> favoriteBirdNames;
+  final ValueChanged<BirdSpeciesDisplay>? onToggleFavorite;
+  final ValueChanged<BirdSpeciesDisplay>? onBirdTap;
 
   const YourAreaCard({
     super.key,
     required this.hotspot,
     this.onCardTap,
+    this.favoriteBirdNames = const {},
+    this.onToggleFavorite,
+    this.onBirdTap,
   });
 
   Future<void> _openInMaps() async {
@@ -26,7 +32,26 @@ class YourAreaCard extends StatelessWidget {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  String _terrainAsset(String terrainTag) {
+    switch (terrainTag) {
+      case 'Urban':
+        return 'assets/images/terrain_residential.png';
+      case 'Wetlands':
+      case 'Coastal Area':
+        return 'assets/images/terrain_freshwater.png';
+      case 'Nature Reserve':
+        return 'assets/images/terrain_wilderness.png';
+      case 'Remote Area':
+        return 'assets/images/terrain_remote.png';
+      default:
+        return 'assets/images/terrain_land.png';
+    }
+  }
+
   String _currentWeekDateRange() {
+    if (hotspot.dateRange.contains('–') || hotspot.dateRange.contains('-')) {
+      return hotspot.dateRange;
+    }
     final now = DateTime.now();
     final weekday = now.weekday % 7; // Sunday = 0
     final start = now.subtract(Duration(days: weekday));
@@ -42,6 +67,8 @@ class YourAreaCard extends StatelessWidget {
     switch (season) {
       case 'Summer':
         return (icon: Icons.wb_sunny, color: AppTheme.systemYellow);
+      case 'Rainy':
+        return (icon: Icons.umbrella_rounded, color: AppTheme.systemTeal);
       case 'Winter':
         return (icon: Icons.ac_unit, color: AppTheme.systemBlue);
       case 'Autumn':
@@ -89,7 +116,7 @@ class YourAreaCard extends StatelessWidget {
                     child: FlutterMap(
                       options: MapOptions(
                         initialCenter: LatLng(hotspot.lat, hotspot.lon),
-                        initialZoom: 12.2,
+                        initialZoom: 13.0,
                         interactionOptions: const InteractionOptions(
                           flags: InteractiveFlag.none,
                         ),
@@ -105,8 +132,8 @@ class YourAreaCard extends StatelessWidget {
                               point: LatLng(hotspot.lat, hotspot.lon),
                               radius: hotspot.pinRadiusKm * 1000,
                               useRadiusInMeter: true,
-                              color: AppTheme.systemTeal.withValues(alpha: 0.15),
-                              borderColor: AppTheme.systemTeal.withValues(alpha: 0.8),
+                              color: AppTheme.systemTeal.withValues(alpha: 0.14),
+                              borderColor: AppTheme.systemTeal.withValues(alpha: 0.75),
                               borderStrokeWidth: 2,
                             ),
                           ],
@@ -115,12 +142,26 @@ class YourAreaCard extends StatelessWidget {
                           markers: [
                             Marker(
                               point: LatLng(hotspot.lat, hotspot.lon),
-                              width: 28,
-                              height: 28,
-                              child: const Icon(
-                                Icons.location_on,
-                                color: Colors.red,
-                                size: 28,
+                              width: 30,
+                              height: 30,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppTheme.systemPink,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 2.5),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.28),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.push_pin,
+                                  color: Colors.white,
+                                  size: 14,
+                                ),
                               ),
                             ),
                           ],
@@ -128,7 +169,19 @@ class YourAreaCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Container(color: Colors.black.withValues(alpha: 0.25)),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.34),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.12),
+                        ],
+                      ),
+                    ),
+                  ),
                   Positioned(
                     top: 16,
                     right: 16,
@@ -198,7 +251,7 @@ class YourAreaCard extends StatelessWidget {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(9),
                                 child: Image.asset(
-                                  'assets/images/terrain_land.png',
+                                  _terrainAsset(hotspot.terrainTag),
                                   width: 18,
                                   height: 18,
                                   fit: BoxFit.cover,
@@ -308,9 +361,19 @@ class YourAreaCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         itemCount: hotspot.birdSpecies.length,
                         separatorBuilder: (_, _) => const SizedBox(width: 14),
-                        itemBuilder: (_, index) => _AreaBirdSubcard(
-                          bird: hotspot.birdSpecies[index],
-                        ),
+                        itemBuilder: (_, index) {
+                          final bird = hotspot.birdSpecies[index];
+                          final isFav = favoriteBirdNames
+                              .contains(bird.birdName.toLowerCase());
+                          return _AreaBirdSubcard(
+                            bird: bird,
+                            isFavorite: isFav,
+                            onTap: onBirdTap != null ? () => onBirdTap!(bird) : null,
+                            onToggleFavorite: onToggleFavorite != null
+                                ? () => onToggleFavorite!(bird)
+                                : null,
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -376,15 +439,37 @@ class _InfoBlock extends StatelessWidget {
 
 class _AreaBirdSubcard extends StatefulWidget {
   final BirdSpeciesDisplay bird;
+  final bool isFavorite;
+  final VoidCallback? onTap;
+  final VoidCallback? onToggleFavorite;
 
-  const _AreaBirdSubcard({required this.bird});
+  const _AreaBirdSubcard({
+    required this.bird,
+    this.isFavorite = false,
+    this.onTap,
+    this.onToggleFavorite,
+  });
 
   @override
   State<_AreaBirdSubcard> createState() => _AreaBirdSubcardState();
 }
 
 class _AreaBirdSubcardState extends State<_AreaBirdSubcard> {
-  bool _isFavorite = false;
+  late bool _isFavorite;
+
+  @override
+  void initState() {
+    super.initState();
+    _isFavorite = widget.isFavorite;
+  }
+
+  @override
+  void didUpdateWidget(covariant _AreaBirdSubcard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isFavorite != widget.isFavorite) {
+      _isFavorite = widget.isFavorite;
+    }
+  }
 
   ({String tag, Color color}) _badge(int prob) {
     if (prob >= 70) return (tag: 'Common', color: AppTheme.systemGreen);
@@ -396,108 +481,110 @@ class _AreaBirdSubcardState extends State<_AreaBirdSubcard> {
   @override
   Widget build(BuildContext context) {
     final badge = _badge(widget.bird.sightabilityPercent);
-    final imageUrl = ImageService.instance.resolveImageUrl(widget.bird.birdImageName) ??
-        ImageService.instance.resolveImageUrl(widget.bird.ebirdSpeciesCode) ??
-        ImageService.instance.resolveImageUrl(widget.bird.birdName);
 
-    return AspectRatio(
-      aspectRatio: 1.15,
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF2C2C2E),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (imageUrl != null)
-              Image.network(
-                imageUrl,
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: AspectRatio(
+        aspectRatio: 1.15,
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF2C2C2E),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              BirdNetworkImage(
+                imageKeys: [
+                  widget.bird.birdImageName,
+                  widget.bird.birdName,
+                  widget.bird.ebirdSpeciesCode,
+                ],
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const Icon(
-                  Icons.flutter_dash,
-                  size: 42,
-                  color: Colors.white54,
-                ),
-              )
-            else
-              const Icon(
-                Icons.flutter_dash,
-                size: 42,
-                color: Colors.white54,
-              ),
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0.35, 1.0],
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.85),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              top: 10,
-              left: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: badge.color.withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  badge.tag,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                fallback: const Center(
+                  child: Icon(
+                    Icons.flutter_dash,
+                    size: 42,
+                    color: Colors.white54,
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: () => setState(() => _isFavorite = !_isFavorite),
-                icon: Icon(
-                  _isFavorite ? Icons.favorite : Icons.favorite_border,
-                  color: _isFavorite ? AppTheme.systemPink : Colors.white,
-                  size: 20,
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.35, 1.0],
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.85),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 10,
-              right: 10,
-              bottom: 10,
-              child: Align(
-                alignment: Alignment.centerLeft,
+              Positioned(
+                top: 10,
+                left: 10,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(14),
+                    color: badge.color.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    widget.bird.birdName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    badge.tag,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 13,
+                      fontSize: 11,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+              Positioned(
+                top: 8,
+                right: 8,
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    setState(() => _isFavorite = !_isFavorite);
+                    widget.onToggleFavorite?.call();
+                  },
+                  icon: Icon(
+                    _isFavorite ? Icons.favorite : Icons.favorite_border,
+                    color: _isFavorite ? AppTheme.systemPink : Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 10,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      widget.bird.birdName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

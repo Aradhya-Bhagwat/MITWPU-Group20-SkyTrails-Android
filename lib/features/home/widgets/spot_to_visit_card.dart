@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import '../../../core/services/image_service.dart';
+import '../../../core/widgets/bird_network_image.dart';
 import '../models/home_models.dart';
 
 /// Spot card matching iOS `SpotsToVisitCollectionViewCell.swift`.
@@ -19,7 +19,6 @@ class SpotToVisitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-    final imageUrl = ImageService.instance.resolveImageUrl(spot.imageName);
     final suffix = spot.speciesCount == 1 ? 'Observation' : 'Observations';
 
     return GestureDetector(
@@ -45,7 +44,7 @@ class SpotToVisitCard extends StatelessWidget {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: _buildPreview(isDark, imageUrl),
+                child: _buildPreview(isDark),
               ),
             ),
             const SizedBox(height: 8),
@@ -61,7 +60,7 @@ class SpotToVisitCard extends StatelessWidget {
             const SizedBox(height: 3),
             Row(
               children: [
-                const Icon(Icons.eco, size: 12, color: Colors.grey),
+                const Icon(Icons.flutter_dash, size: 12, color: Colors.grey),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -79,44 +78,61 @@ class SpotToVisitCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPreview(bool isDark, String? imageUrl) {
-    if (imageUrl != null) {
-      return Image.network(
-        imageUrl,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _mapOrFallback(isDark),
-      );
+  Widget _buildPreview(bool isDark) {
+    if (spot.latitude != null &&
+        spot.longitude != null &&
+        (spot.imageName.isEmpty || spot.imageName == 'placeholder_image')) {
+      return _mapOrFallback(isDark);
     }
-    return _mapOrFallback(isDark);
+    final fallback = _mapOrFallback(isDark);
+    return BirdNetworkImage(
+      imageKeys: [spot.imageName],
+      width: double.infinity,
+      fit: BoxFit.cover,
+      loadingPlaceholder: fallback,
+      fallback: fallback,
+    );
   }
 
   Widget _mapOrFallback(bool isDark) {
     if (spot.latitude != null && spot.longitude != null) {
-      return AbsorbPointer(
-        child: FlutterMap(
-          options: MapOptions(
-            initialCenter: LatLng(spot.latitude!, spot.longitude!),
-            initialZoom: 12.5,
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
-          ),
-          children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.Group20.SkyTrails',
-            ),
-            MarkerLayer(
-              markers: [
-                Marker(
-                  point: LatLng(spot.latitude!, spot.longitude!),
-                  width: 24,
-                  height: 24,
-                  child: const Icon(Icons.location_on, color: Colors.red, size: 22),
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          AbsorbPointer(
+            child: FlutterMap(
+              options: MapOptions(
+                initialCenter: LatLng(spot.latitude!, spot.longitude!),
+                initialZoom: 13.0,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.none,
+                ),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate:
+                      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                  userAgentPackageName: 'com.Group20.SkyTrails',
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+          Positioned(
+            left: 8,
+            bottom: 6,
+            child: Text(
+              'Maps',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.92),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                shadows: const [
+                  Shadow(color: Colors.black54, blurRadius: 3),
+                ],
+              ),
+            ),
+          ),
+        ],
       );
     }
     return Container(

@@ -292,10 +292,13 @@ class WatchlistRepository extends ChangeNotifier {
     if (entry.bird?.imageUrl != null && entry.bird!.imageUrl!.isNotEmpty) {
       return entry.bird!.imageUrl;
     }
+    if (entry.bird != null && entry.bird!.commonName.isNotEmpty) {
+      return entry.bird!.commonName;
+    }
     if (entry.bird?.staticImageName.isNotEmpty == true) {
       return entry.bird!.staticImageName;
     }
-    return entry.bird?.commonName;
+    return null;
   }
 
   List<WatchlistEntryModel> _deduplicateByBird(List<WatchlistEntryModel> entries) {
@@ -513,6 +516,24 @@ class WatchlistRepository extends ChangeNotifier {
     }
     await _recalculateWatchlistStats(watchlistId);
     notifyListeners();
+  }
+
+  Future<int> clearAllPersonalWatchlists() async {
+    final allWatchlists = await fetchWatchlists();
+    final personal =
+        allWatchlists.where((w) => w.type != WatchlistType.shared).toList();
+    for (final wl in personal) {
+      await clearWatchlist(wl.watchlistId);
+    }
+    return personal.length;
+  }
+
+  Future<int> deleteAllCustomWatchlists() async {
+    final custom = await fetchWatchlists(type: WatchlistType.custom);
+    for (final wl in custom) {
+      await deleteWatchlist(wl.watchlistId);
+    }
+    return custom.length;
   }
 
   Future<SaveEntryResult> saveEntry({

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/account_sheet.dart';
-import '../../../core/widgets/profile_location_header.dart';
 import '../../auth/services/user_session.dart';
+import '../../navigation/widgets/liquid_glass_nav_bar.dart';
 import '../models/watchlist_models.dart';
 import '../services/watchlist_repository.dart';
 import '../widgets/custom_watchlist_card.dart';
@@ -147,28 +147,16 @@ class _WatchlistHomeScreenState extends State<WatchlistHomeScreen> {
   Widget build(BuildContext context) {
     final data = _data;
     final isEmptyState = data?.isMyWatchlistEmptyState ?? false;
+    final bottomInset = RootShellScope.of(context)?.bottomPadding ?? 24.0;
 
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: _initialLoad,
         child: CustomScrollView(
           slivers: [
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: 96,
-              flexibleSpace: const FlexibleSpaceBar(
-                titlePadding: EdgeInsetsDirectional.only(start: 16, bottom: 14),
-                title: Text(
-                  'Watchlist',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 12, top: 6),
-                  child: ProfileLocationHeader(onProfileTap: _onProfileTap),
-                ),
-              ],
+            RootScreenHeaderSliver(
+              title: 'Watchlist',
+              onProfileTap: _onProfileTap,
             ),
             if (_isLoading && data == null)
               const SliverFillRemaining(
@@ -418,13 +406,14 @@ class _WatchlistHomeScreenState extends State<WatchlistHomeScreen> {
               else
                 const SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(16, 4, 16, 28),
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
                     child: Text(
                       'No shared watchlists yet.',
                       style: TextStyle(color: Colors.grey),
                     ),
                   ),
                 ),
+              SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
             ],
           ],
         ),

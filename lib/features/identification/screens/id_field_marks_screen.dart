@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import '../../../core/theme/app_theme.dart';
 import '../models/identification_models.dart';
 import '../services/identification_image_service.dart';
 import '../services/identification_manager.dart';
+import '../widgets/id_flow_chrome.dart';
 import 'id_gui_screen.dart';
 
 /// Step 4: Choose Markings (up to 5 areas) matching iOS `IdentificationFieldMarksViewController.swift`.
@@ -15,6 +15,23 @@ class IdFieldMarksScreen extends StatefulWidget {
 
 class _IdFieldMarksScreenState extends State<IdFieldMarksScreen> {
   static const int _maxAreas = 5;
+  static const List<String> _layerOrder = [
+    'Tail',
+    'Leg',
+    'Thigh',
+    'Head',
+    'Neck',
+    'Back',
+    'Underparts',
+    'Nape',
+    'Throat',
+    'Crown',
+    'Facemask',
+    'Beak',
+    'Eye',
+    'Wings',
+  ];
+
   final List<String> _selectedAreas = [];
 
   @override
@@ -60,106 +77,117 @@ class _IdFieldMarksScreenState extends State<IdFieldMarksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isTablet = MediaQuery.sizeOf(context).width >= 600;
     final mgr = IdentificationManager.instance;
     final shapeId = mgr.selectedShape?.birdShapeId ?? '';
     final marks = mgr.fieldMarksForShape(shapeId);
     final progress = mgr.progressFor(IdentificationStep.fieldMarks);
     final baseUrl = IdentificationImageService.instance.baseCanvasUrl(shapeId);
 
+    final tileW = isTablet ? 164.0 : 132.0;
+    final tileH = isTablet ? 108.0 : 88.0;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Choose Markings'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.check),
-            onPressed: _selectedAreas.isEmpty ? null : _next,
+      backgroundColor: isDark ? Colors.black : Colors.white,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          IdFlowHeader(
+            title: 'Choose Markings',
+            progress: progress,
+            onConfirm: _selectedAreas.isEmpty ? null : _next,
           ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LinearProgressIndicator(value: progress),
-            const SizedBox(height: 12),
-            Text(
-              'Select up to $_maxAreas field marks (${_selectedAreas.length}/$_maxAreas)',
-              style: const TextStyle(fontSize: 14, color: Colors.grey),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 92,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: marks.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, index) {
-                  final mark = marks[index];
-                  final selected = _selectedAreas.contains(mark.area);
-                  return GestureDetector(
-                    onTap: () => _toggleArea(mark.area),
-                    child: Container(
-                      width: 130,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppTheme.systemBlue.withValues(alpha: 0.14)
-                            : Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: selected
-                              ? AppTheme.systemBlue
-                              : Colors.grey.withValues(alpha: 0.25),
-                          width: selected ? 2 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            selected ? Icons.check_circle : Icons.adjust,
-                            color: selected ? AppTheme.systemBlue : Colors.grey,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            mark.area,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: tileH,
+            child: marks.isEmpty
+                ? const Center(
+                    child: Text(
+                      'No field marks available for this shape.',
+                      style: TextStyle(color: Colors.grey),
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: baseUrl != null
-                      ? Image.network(
+                  )
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: marks.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 14),
+                    itemBuilder: (_, index) {
+                      final mark = marks[index];
+                      final selected = _selectedAreas.contains(mark.area);
+                      final iconUrl = IdentificationImageService.instance
+                          .categoryIconUrl(mark.area);
+
+                      return IdCategoryTile(
+                        area: mark.area,
+                        iconUrl: iconUrl,
+                        selected: selected,
+                        width: tileW,
+                        height: tileH,
+                        onTap: () => _toggleArea(mark.area),
+                      );
+                    },
+                  ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: 1.0,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (baseUrl != null)
+                        Image.network(
                           baseUrl,
                           fit: BoxFit.contain,
                           errorBuilder: (_, _, _) => const Center(
                             child: Icon(Icons.flutter_dash, size: 96, color: Colors.grey),
                           ),
-                        )
-                      : const Center(
-                          child: Icon(Icons.flutter_dash, size: 96, color: Colors.grey),
                         ),
+                      for (final catName in _layerOrder)
+                        _buildLayerImage(shapeId, catName),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildLayerImage(String shapeId, String area) {
+    final isSelected = _selectedAreas.any(
+      (a) => a.toLowerCase() == area.toLowerCase(),
+    );
+    final imgSvc = IdentificationImageService.instance;
+    final url = isSelected
+        ? imgSvc.fieldMarkHighlightUrl(shapeId: shapeId, area: area)
+        : imgSvc.defaultLayerUrl(shapeId: shapeId, area: area);
+    if (url == null) return const SizedBox.shrink();
+
+    final fallbackDefault = isSelected
+        ? imgSvc.defaultLayerUrl(shapeId: shapeId, area: area)
+        : null;
+
+    return Image.network(
+      url,
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) {
+        if (fallbackDefault != null && fallbackDefault != url) {
+          return Image.network(
+            fallbackDefault,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          );
+        }
+        return const SizedBox.shrink();
+      },
     );
   }
 }

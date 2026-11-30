@@ -191,6 +191,7 @@ class _UnobservedDetailScreenState extends State<UnobservedDetailScreen> {
           Center(
             child: WatchlistBirdImage(
               imagePathOrKey: bird?.imageUrl ?? bird?.staticImageName,
+              fallbackKeys: [bird?.commonName, bird?.ebirdSpeciesCode],
               width: 160,
               height: 160,
               borderRadius: BorderRadius.circular(18),

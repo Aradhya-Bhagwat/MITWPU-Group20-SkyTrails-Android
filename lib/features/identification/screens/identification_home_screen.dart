@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/account_sheet.dart';
-import '../../../core/widgets/profile_location_header.dart';
-import '../../watchlist/widgets/watchlist_image_helper.dart';
+import '../../navigation/widgets/liquid_glass_nav_bar.dart';
 import '../models/identification_models.dart';
 import '../services/identification_manager.dart';
+import '../widgets/id_flow_chrome.dart';
 import 'id_date_location_screen.dart';
 import 'id_field_marks_screen.dart';
 import 'id_result_screen.dart';
@@ -51,18 +51,28 @@ class _IdentificationHomeScreenState extends State<IdentificationHomeScreen> {
     if (mounted) setState(() => _isLoading = false);
   }
 
+  Future<void> _refresh() async {
+    await IdentificationManager.instance.syncWithServer();
+    if (mounted) setState(() {});
+  }
+
   void _toggleOption(FilterCategory cat) {
     setState(() {
+      if (cat == FilterCategory.shape || cat == FilterCategory.fieldMarks) {
+        if (_selected.contains(cat)) {
+          _selected.remove(FilterCategory.shape);
+          _selected.remove(FilterCategory.fieldMarks);
+        } else {
+          _selected.add(FilterCategory.shape);
+          _selected.add(FilterCategory.fieldMarks);
+        }
+        return;
+      }
+
       if (_selected.contains(cat)) {
         _selected.remove(cat);
-        if (cat == FilterCategory.shape) {
-          _selected.remove(FilterCategory.fieldMarks);
-        }
       } else {
         _selected.add(cat);
-        if (cat == FilterCategory.fieldMarks) {
-          _selected.add(FilterCategory.shape);
-        }
       }
     });
   }
@@ -104,230 +114,270 @@ class _IdentificationHomeScreenState extends State<IdentificationHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isTablet = MediaQuery.sizeOf(context).width >= 600;
     final canStart = _selected.length >= 2 && !_isLoading;
     final histories = IdentificationManager.instance.historySessions;
+    final sections = groupSessionsByDate(histories);
+    final bottomInset = RootShellScope.of(context)?.bottomPadding ?? 16.0;
+
+    final cardBg = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final cardShadow = isDark
+        ? null
+        : [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 7,
+              offset: const Offset(0, 3),
+            ),
+          ];
 
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 96,
-            flexibleSpace: const FlexibleSpaceBar(
-              titlePadding: EdgeInsetsDirectional.only(start: 16, bottom: 14),
-              title: Text(
-                'Identify Bird',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: CustomScrollView(
+          slivers: [
+            RootScreenHeaderSliver(
+              title: 'Identify Bird',
+              onProfileTap: _onProfileTap,
             ),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 12, top: 6),
-                child: ProfileLocationHeader(onProfileTap: _onProfileTap),
-              ),
-            ],
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.all(16),
-            sliver: SliverList.list(
-              children: [
-                const Text(
-                  'How would you like to start Identification?',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 6),
-                if (_selected.length < 2)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: Text(
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, bottomInset),
+              sliver: SliverList.list(
+                children: [
+                  const Text(
+                    'How would you like to start Identification?',
+                    style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600),
+                  ),
+                  if (_selected.length < 2) ...[
+                    const SizedBox(height: 6),
+                    Text(
                       'Please select at least two options.',
-                      style: TextStyle(color: Colors.red, fontSize: 13),
-                    ),
-                  ),
-                Card(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: FilterCategory.values.map((cat) {
-                      final isChecked = _selected.contains(cat);
-                      return Column(
-                        children: [
-                          ListTile(
-                            leading: _iconForCategory(cat),
-                            title: Text(
-                              cat.title,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            subtitle: Text(
-                              cat.subtitle,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            trailing: Icon(
-                              isChecked
-                                  ? Icons.check_circle
-                                  : Icons.radio_button_unchecked,
-                              color: isChecked ? AppTheme.systemBlue : Colors.grey,
-                            ),
-                            onTap: () => _toggleOption(cat),
-                          ),
-                          if (cat != FilterCategory.values.last)
-                            const Divider(height: 1),
-                        ],
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: canStart ? _startFlow : null,
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text(
-                            'Start',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                InkWell(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const IdentificationHistoryScreen(),
-                      ),
-                    );
-                  },
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'History',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right,
+                      style: TextStyle(
+                        fontSize: 14,
                         color: Theme.of(context)
                             .colorScheme
                             .onSurface
                             .withValues(alpha: 0.55),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (histories.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Center(
-                      child: Text(
-                        'No identification history yet.',
-                        style: TextStyle(color: Colors.grey),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+
+                  // Criteria Options Card matching iOS table container
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: cardShadow,
+                    ),
+                    child: Material(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(16),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: FilterCategory.values.map((cat) {
+                          final isChecked = _selected.contains(cat);
+                          return Column(
+                            children: [
+                              ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 2,
+                                ),
+                                leading: _iconForCategory(context, cat),
+                                title: Text(
+                                  cat.title,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
+                                trailing: isChecked
+                                    ? const Icon(
+                                        Icons.check,
+                                        size: 20,
+                                        color: AppTheme.systemBlue,
+                                      )
+                                    : null,
+                                onTap: () => _toggleOption(cat),
+                              ),
+                              if (cat != FilterCategory.values.last)
+                                Divider(
+                                  height: 1,
+                                  indent: 56,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.10),
+                                ),
+                            ],
+                          );
+                        }).toList(),
                       ),
                     ),
-                  )
-                else
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: histories.length.clamp(0, 6),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount:
-                          MediaQuery.of(context).size.width > 700 ? 3 : 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 0.9,
-                    ),
-                    itemBuilder: (_, index) {
-                      final session = histories[index];
-                      return GestureDetector(
-                        onTap: () {
-                          IdentificationManager.instance
-                              .loadSessionForReview(session);
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const IdResultScreen(isFromHistory: true),
-                            ),
-                          );
-                        },
-                        child: Card(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: WatchlistBirdImage(
-                                    imagePathOrKey: session.winningBirdImage,
-                                    width: double.infinity,
-                                    height: double.infinity,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // iOS-style floating white card Start button
+                  GestureDetector(
+                    onTap: canStart ? _startFlow : null,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: isDark
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha: canStart ? 0.12 : 0.06,
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  session.winningBirdName ?? 'Unidentified',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  '${session.observationDate.year}-${session.observationDate.month}-${session.observationDate.day}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey,
-                                  ),
+                                  blurRadius: canStart ? 7 : 4,
+                                  offset: Offset(0, canStart ? 3 : 2),
                                 ),
                               ],
+                      ),
+                      alignment: Alignment.center,
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(
+                              'Start',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: canStart
+                                    ? Theme.of(context).colorScheme.onSurface
+                                    : Colors.grey.shade400,
+                              ),
                             ),
-                          ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // History Header + Date Sections
+                  InkWell(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const IdentificationHistoryScreen(),
                         ),
                       );
                     },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'History',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right,
+                            size: 22,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-              ],
+                  if (sections.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Text(
+                          'No identification history yet.',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ),
+                    )
+                  else
+                    for (final sec in sections.take(4)) ...[
+                      IdHistoryDatePill(dateLabel: sec.date),
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: sec.items.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: isTablet ? 3 : 2,
+                          crossAxisSpacing: isTablet ? 20 : 14,
+                          mainAxisSpacing: 14,
+                          childAspectRatio: 0.74,
+                        ),
+                        itemBuilder: (_, index) {
+                          final session = sec.items[index];
+                          return IdHistoryCard(
+                            session: session,
+                            onTap: () {
+                              IdentificationManager.instance
+                                  .loadSessionForReview(session);
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      const IdResultScreen(isFromHistory: true),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _iconForCategory(FilterCategory cat) {
+  Widget _iconForCategory(BuildContext context, FilterCategory cat) {
+    final tint = Theme.of(context).colorScheme.onSurface;
     switch (cat) {
       case FilterCategory.dateLocation:
-        return const Icon(Icons.location_on_outlined, size: 28, color: AppTheme.systemBlue);
+        return Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            border: Border.all(color: tint, width: 1.6),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Icon(Icons.near_me_outlined, size: 17, color: tint),
+        );
       case FilterCategory.size:
-        return Image.asset('assets/images/id_icn_size.png', width: 28, height: 28);
+        return Image.asset(
+          'assets/images/id_icn_size.png',
+          width: 28,
+          height: 28,
+          color: tint,
+        );
       case FilterCategory.shape:
-        return Image.asset('assets/images/id_icn_shape_bird_question.png', width: 28, height: 28);
+        return Image.asset(
+          'assets/images/id_icn_shape_bird_question.png',
+          width: 28,
+          height: 28,
+          color: tint,
+        );
       case FilterCategory.fieldMarks:
-        return Image.asset('assets/images/id_icn_field_marks.png', width: 28, height: 28);
+        return Image.asset(
+          'assets/images/id_icn_field_marks.png',
+          width: 28,
+          height: 28,
+          color: tint,
+        );
     }
   }
 }

@@ -1,6 +1,6 @@
 {
-    "name": "skytrails",
-    "short_name": "skytrails",
+    "name": "SkyTrails",
+    "short_name": "SkyTrails",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../../../core/services/image_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/bird_network_image.dart';
 import '../models/home_models.dart';
 
 /// Upcoming bird card matching iOS `UpcomingBirdsCollectionViewCell.swift`.
@@ -31,9 +31,6 @@ class UpcomingBirdCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-    final imageUrl = ImageService.instance.resolveImageUrl(bird.imageName) ??
-        ImageService.instance.resolveImageUrl(bird.ebirdSpeciesCode) ??
-        ImageService.instance.resolveImageUrl(bird.title);
     final tagColor = _tagColor(bird.date);
 
     return GestureDetector(
@@ -62,21 +59,21 @@ class UpcomingBirdCard extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
-                  child: imageUrl != null
-                      ? Image.network(
-                          imageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const Icon(
-                            Icons.flutter_dash,
-                            size: 40,
-                            color: Colors.grey,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.flutter_dash,
-                          size: 40,
-                          color: Colors.grey,
-                        ),
+                  child: BirdNetworkImage(
+                    imageKeys: [
+                      bird.imageName,
+                      bird.title,
+                      bird.ebirdSpeciesCode,
+                    ],
+                    fit: BoxFit.cover,
+                    fallback: const Center(
+                      child: Icon(
+                        Icons.flutter_dash,
+                        size: 40,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

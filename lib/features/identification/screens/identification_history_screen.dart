@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import '../../watchlist/widgets/watchlist_image_helper.dart';
 import '../models/identification_models.dart';
 import '../services/identification_manager.dart';
+import '../widgets/id_flow_chrome.dart';
 import 'id_result_screen.dart';
 
 enum _HistorySort { recent, nameAZ, nameZA }
@@ -21,7 +21,7 @@ class _IdentificationHistoryScreenState
   _HistorySort _sort = _HistorySort.recent;
 
   List<IdentificationSessionModel> get _items {
-    var list = IdentificationManager.instance.historySessions.where((s) {
+    final list = IdentificationManager.instance.historySessions.where((s) {
       if (_search.trim().isEmpty) return true;
       return (s.winningBirdName ?? '')
           .toLowerCase()
@@ -30,7 +30,7 @@ class _IdentificationHistoryScreenState
 
     switch (_sort) {
       case _HistorySort.recent:
-        list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        list.sort((a, b) => b.observationDate.compareTo(a.observationDate));
         break;
       case _HistorySort.nameAZ:
         list.sort((a, b) => (a.winningBirdName ?? '')
@@ -48,7 +48,9 @@ class _IdentificationHistoryScreenState
 
   @override
   Widget build(BuildContext context) {
+    final isTablet = MediaQuery.sizeOf(context).width >= 600;
     final items = _items;
+    final sections = groupSessionsByDate(items);
 
     return Scaffold(
       appBar: AppBar(
@@ -85,69 +87,42 @@ class _IdentificationHistoryScreenState
                       style: TextStyle(color: Colors.grey),
                     ),
                   )
-                : GridView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: items.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount:
-                          MediaQuery.of(context).size.width > 700 ? 3 : 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 0.9,
-                    ),
-                    itemBuilder: (_, index) {
-                      final session = items[index];
-                      return GestureDetector(
-                        onTap: () {
-                          IdentificationManager.instance
-                              .loadSessionForReview(session);
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  const IdResultScreen(isFromHistory: true),
-                            ),
-                          );
-                        },
-                        child: Card(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                    children: [
+                      for (final sec in sections) ...[
+                        IdHistoryDatePill(dateLabel: sec.date),
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: sec.items.length,
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: isTablet ? 3 : 2,
+                            crossAxisSpacing: isTablet ? 20 : 14,
+                            mainAxisSpacing: 14,
+                            childAspectRatio: 0.74,
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: WatchlistBirdImage(
-                                    imagePathOrKey: session.winningBirdImage,
-                                    width: double.infinity,
-                                    height: double.infinity,
+                          itemBuilder: (_, index) {
+                            final session = sec.items[index];
+                            return IdHistoryCard(
+                              session: session,
+                              onTap: () {
+                                IdentificationManager.instance
+                                    .loadSessionForReview(session);
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const IdResultScreen(
+                                      isFromHistory: true,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  session.winningBirdName ?? 'Unidentified',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  session.locationDisplayName ?? 'Unknown location',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                                );
+                              },
+                            );
+                          },
                         ),
-                      );
-                    },
+                      ],
+                    ],
                   ),
           ),
         ],

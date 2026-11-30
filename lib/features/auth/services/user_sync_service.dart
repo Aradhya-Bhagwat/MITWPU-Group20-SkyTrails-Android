@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/config/supabase_config.dart';
 import '../models/user_model.dart';
 
-/// Handles CRUD operations on the `public.users` table, matching iOS `UserSyncService.swift`.
+/// Handles CRUD and avatar uploads on `public.users` and `photos` bucket,
+/// matching iOS `UserSyncService.swift`.
 class UserSyncService {
   UserSyncService._();
   static final UserSyncService instance = UserSyncService._();
@@ -24,5 +27,27 @@ class UserSyncService {
 
     if (rows.isEmpty) return null;
     return SkyTrailsUser.fromJson(rows.first);
+  }
+
+  Future<void> deleteUser(String userId) async {
+    await _client.from('users').delete().eq('user_id', userId);
+  }
+
+  Future<String> uploadProfilePhoto({
+    required String userId,
+    required File file,
+  }) async {
+    final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final fileName = 'profile_${userId}_$timestamp.jpg';
+    final storagePath = 'profiles/$userId/$fileName';
+    await _client.storage.from('photos').upload(
+          storagePath,
+          file,
+          fileOptions: const FileOptions(
+            upsert: true,
+            contentType: 'image/jpeg',
+          ),
+        );
+    return '${SupabaseConfig.projectUrl}/storage/v1/object/public/photos/$storagePath';
   }
 }

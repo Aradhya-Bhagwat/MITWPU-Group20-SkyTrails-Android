@@ -40,6 +40,8 @@ class IdentificationManager extends ChangeNotifier {
   List<String> tempSelectedAreas = [];
   final Map<String, FieldMarkVariantModel> selectedFieldMarks = {}; // fieldMarkId -> variant
   final Map<String, Color> selectedOverlayColors = {}; // fieldMarkId -> color
+  final Set<String> _mlPredictedBirdIds = {};
+  List<Map<String, dynamic>> _cachedHotspots = [];
 
   List<IdentificationCandidateModel> results = [];
   List<IdentificationSessionModel> historySessions = [];
@@ -61,40 +63,31 @@ class IdentificationManager extends ChangeNotifier {
   Future<void> syncWithServer() async {
     final userId = UserSession.instance.currentUser?.userId;
     if (userId == null) return;
-    final remoteRows = await IdentificationSyncService.instance.pullSessions(userId);
-    if (remoteRows.isEmpty) return;
+    if (allBirds.isEmpty) {
+      await _loadDatabaseJson();
+    }
 
-    final existingIds = historySessions.map((s) => s.id).toSet();
-    var added = false;
-    for (final row in remoteRows) {
-      final id = (row['identification_session_id'] ?? '').toString();
-      if (id.isEmpty || existingIds.contains(id)) continue;
-      final meta = row['metadata'] as Map<String, dynamic>? ?? {};
-      final obsDate = DateTime.tryParse(
-            (meta['observationDate'] ?? row['created_at'] ?? '').toString(),
-          ) ??
-          DateTime.now();
-      historySessions.add(IdentificationSessionModel(
-        id: id,
-        userId: userId,
-        shapeId: meta['shapeId']?.toString(),
-        locationDisplayName: meta['locationDisplayName']?.toString(),
-        observationDate: obsDate,
-        sizeCategory: int.tryParse((meta['sizeCategory'] ?? '').toString()),
-        selectedFilterCategories: (meta['filterCategories'] ?? '')
-            .toString()
-            .split(',')
-            .where((e) => e.isNotEmpty)
-            .toList(),
-        createdAt: DateTime.tryParse((row['created_at'] ?? '').toString()) ?? obsDate,
-      ));
-      added = true;
+    final remoteSessions = await IdentificationSyncService.instance
+        .pullHydratedSessions(userId, localBirds: allBirds);
+    if (remoteSessions.isEmpty) return;
+
+    final byId = <String, IdentificationSessionModel>{
+      for (final s in historySessions) s.id: s,
+    };
+    for (final remote in remoteSessions) {
+      final existing = byId[remote.id];
+      // Repair cached sessions that were missing resolved bird/candidates/marks
+      if (existing == null ||
+          remote.winningBirdName != null ||
+          (existing.candidates.isEmpty && remote.candidates.isNotEmpty)) {
+        byId[remote.id] = remote;
+      }
     }
-    if (added) {
-      historySessions.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      await _persistHistory();
-      notifyListeners();
-    }
+
+    historySessions = byId.values.toList()
+      ..sort((a, b) => b.observationDate.compareTo(a.observationDate));
+    await _persistHistory();
+    notifyListeners();
   }
 
   Future<void> _loadDatabaseJson() async {
@@ -119,7 +112,7 @@ class IdentificationManager extends ChangeNotifier {
           .whereType<Map<String, dynamic>>()
           .map((m) => FieldMarkModel(
                 id: (m['id'] ?? '').toString(),
-                shapeId: (m['shape_id'] ?? '').toString(),
+                shapeId: (m['shapeId'] ?? m['shape_id'] ?? '').toString(),
                 area: (m['area'] ?? '').toString(),
               ))
           .toList();
@@ -129,7 +122,7 @@ class IdentificationManager extends ChangeNotifier {
           .whereType<Map<String, dynamic>>()
           .map((v) => FieldMarkVariantModel(
                 id: (v['id'] ?? '').toString(),
-                fieldMarkId: (v['fieldMark_id'] ?? '').toString(),
+                fieldMarkId: (v['fieldMarkId'] ?? v['fieldMark_id'] ?? '').toString(),
                 name: (v['name'] ?? '').toString(),
               ))
           .toList();
@@ -147,16 +140,25 @@ class IdentificationManager extends ChangeNotifier {
           'family': b['family'],
           'order_name': b['order_name'],
           'conservation_status': b['rarityLevel'],
-          'shape_id': b['shape_id'],
-          'size_category': b['size_category'],
-          'valid_months': b['validMonths'],
-          'ebird_species_code': b['ebird_species_code'],
+          'shape_id': b['shape_id'] ?? b['shapeId'],
+          'size_category': b['size_category'] ?? b['sizeCategory'],
+          'valid_months': b['validMonths'] ?? b['valid_months'],
+          'ebird_species_code': b['ebird_species_code'] ?? b['species_code'],
         });
         allBirds.add(bird);
 
         final fmData = b['fieldMarkData'];
-        if (fmData is Map<String, dynamic>) {
-          final links = <BirdFieldMarkLinkModel>[];
+        final links = <BirdFieldMarkLinkModel>[];
+        if (fmData is List) {
+          for (final item in fmData.whereType<Map<String, dynamic>>()) {
+            links.add(BirdFieldMarkLinkModel(
+              birdId: bird.birdId,
+              area: (item['area'] ?? '').toString(),
+              variantId: (item['variantId'] ?? item['variant_id'] ?? '').toString(),
+              colorHex: (item['colorHex'] ?? item['color_hex'])?.toString(),
+            ));
+          }
+        } else if (fmData is Map<String, dynamic>) {
           fmData.forEach((area, val) {
             if (val is Map<String, dynamic>) {
               links.add(BirdFieldMarkLinkModel(
@@ -167,6 +169,8 @@ class IdentificationManager extends ChangeNotifier {
               ));
             }
           });
+        }
+        if (links.isNotEmpty) {
           _linksByBirdId[bird.birdId] = links;
         }
       }
@@ -201,8 +205,68 @@ class IdentificationManager extends ChangeNotifier {
     tempSelectedAreas = [];
     selectedFieldMarks.clear();
     selectedOverlayColors.clear();
+    _mlPredictedBirdIds.clear();
     results = [];
     currentStepIndex = 0;
+  }
+
+  /// Computes nearby ML predicted species within 50km for current week,
+  /// matching iOS `IdentificationManager.fetchMLPredictedBirds()`.
+  Future<void> updateLocationCoordinates(double? lat, double? lon) async {
+    _mlPredictedBirdIds.clear();
+    if (lat == null || lon == null) {
+      runFilter();
+      return;
+    }
+    try {
+      if (_cachedHotspots.isEmpty) {
+        final raw = await rootBundle.loadString('assets/data/home_data.json');
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        _cachedHotspots = (decoded['hotspots'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      }
+      final firstDayOfYear = DateTime(selectedDate.year, 1, 1);
+      final week = (((selectedDate.difference(firstDayOfYear).inDays +
+                  firstDayOfYear.weekday -
+                  1) /
+              7)
+          .floor() +
+          1)
+          .clamp(1, 52);
+
+      for (final h in _cachedHotspots) {
+        final hLat = (h['lat'] as num?)?.toDouble();
+        final hLon = (h['lon'] as num?)?.toDouble();
+        if (hLat == null || hLon == null) continue;
+        if (_haversineKm(lat, lon, hLat, hLon) <= 50.0) {
+          final speciesList = h['speciesList'] as List<dynamic>? ?? [];
+          for (final s in speciesList.whereType<Map<String, dynamic>>()) {
+            final weeks = (s['validWeeks'] as List<dynamic>? ?? [])
+                .whereType<num>()
+                .map((n) => n.toInt());
+            if (weeks.isEmpty || weeks.contains(week)) {
+              final id = s['birdId']?.toString();
+              if (id != null && id.isNotEmpty) _mlPredictedBirdIds.add(id);
+            }
+          }
+        }
+      }
+      runFilter();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  double _haversineKm(double lat1, double lon1, double lat2, double lon2) {
+    const r = 6371.0;
+    final dLat = (lat2 - lat1) * math.pi / 180.0;
+    final dLon = (lon2 - lon1) * math.pi / 180.0;
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1 * math.pi / 180.0) *
+            math.cos(lat2 * math.pi / 180.0) *
+            math.sin(dLon / 2) *
+            math.sin(dLon / 2);
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
   }
 
   void buildFlow(List<FilterCategory> categories) {
@@ -280,12 +344,22 @@ class IdentificationManager extends ChangeNotifier {
     runFilter();
   }
 
+  void updateSize(int size) {
+    selectedSizeCategory = size;
+    runFilter();
+  }
+
   void toggleVariant(FieldMarkVariantModel variant, FieldMarkModel mark) {
     if (selectedFieldMarks[mark.id]?.id == variant.id) {
       selectedFieldMarks.remove(mark.id);
     } else {
       selectedFieldMarks[mark.id] = variant;
     }
+    runFilter();
+  }
+
+  void selectVariant(FieldMarkVariantModel variant, FieldMarkModel mark) {
+    selectedFieldMarks[mark.id] = variant;
     runFilter();
   }
 
@@ -373,8 +447,12 @@ class IdentificationManager extends ChangeNotifier {
         }
       }
 
-      // 4. Season Multiplier
+      // 4. Location & Season Multipliers (matching iOS IdentificationManager)
       var multiplier = 1.0;
+      if (_mlPredictedBirdIds.contains(bird.birdId)) {
+        multiplier += 0.2;
+        matched.add('Likely Location');
+      }
       if (bird.validMonths.isNotEmpty) {
         if (!bird.validMonths.contains(searchMonth)) {
           multiplier *= 0.5;
@@ -462,6 +540,16 @@ class IdentificationManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteAllHistory() async {
+    final userId = UserSession.instance.currentUser?.userId;
+    if (userId != null) {
+      await IdentificationSyncService.instance.deleteAllHistory(userId);
+    }
+    historySessions.clear();
+    await _persistHistory();
+    notifyListeners();
+  }
+
   void loadSessionForReview(IdentificationSessionModel session) {
     currentSession = session;
     selectedDate = session.observationDate;
@@ -488,7 +576,11 @@ class IdentificationManager extends ChangeNotifier {
       }
     }
 
-    runFilter();
+    if (session.candidates.isNotEmpty) {
+      results = List<IdentificationCandidateModel>.from(session.candidates);
+    } else {
+      runFilter();
+    }
   }
 
   Future<void> _loadHistory() async {

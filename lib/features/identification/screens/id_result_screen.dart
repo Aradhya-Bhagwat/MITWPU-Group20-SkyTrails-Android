@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../home/models/home_models.dart';
+import '../../home/screens/bird_migration_map_screen.dart';
 import '../../watchlist/screens/unobserved_detail_screen.dart';
 import '../../watchlist/widgets/watchlist_image_helper.dart';
 import '../services/identification_manager.dart';
+import '../widgets/id_flow_chrome.dart';
 
 /// Identification Results screen matching iOS `ResultViewController.swift`.
 class IdResultScreen extends StatefulWidget {
@@ -74,26 +77,23 @@ class _IdResultScreenState extends State<IdResultScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final candidates = IdentificationManager.instance.results;
     final canSave = candidates.isEmpty || _selectedIndex != null || widget.isFromHistory;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Identification Results'),
-        leading: IconButton(
-          icon: const Icon(Icons.restart_alt),
-          onPressed: _restart,
-          tooltip: 'Restart',
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.check),
-            onPressed: canSave ? _saveAndExit : null,
-            tooltip: 'Save & Done',
+      backgroundColor: isDark ? Colors.black : Colors.white,
+      body: Column(
+        children: [
+          IdFlowHeader(
+            title: 'Identification Results',
+            backIcon: Icons.restart_alt,
+            backTooltip: 'Restart',
+            onBack: _restart,
+            onConfirm: canSave ? _saveAndExit : null,
           ),
-        ],
-      ),
-      body: candidates.isEmpty
+          Expanded(
+            child: candidates.isEmpty
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
@@ -107,9 +107,8 @@ class _IdResultScreenState extends State<IdResultScreen> {
           : GridView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: candidates.length,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount:
-                    MediaQuery.of(context).size.width > 700 ? 3 : 2,
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 210,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 childAspectRatio: 0.72,
@@ -118,115 +117,142 @@ class _IdResultScreenState extends State<IdResultScreen> {
                 final candidate = candidates[index];
                 final isSelected = _selectedIndex == index;
                 final bird = candidate.bird;
+                final confText = '${(candidate.confidence * 100).toStringAsFixed(1)}%';
 
                 return GestureDetector(
                   onTap: () => setState(() => _selectedIndex = index),
-                  child: Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppTheme.systemBlue
+                              .withValues(alpha: isDark ? 0.24 : 0.10)
+                          : (isDark ? const Color(0xFF1C1C1E) : Colors.white),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
                         color: isSelected
                             ? AppTheme.systemBlue
-                            : Colors.transparent,
-                        width: 2,
+                            : (isDark
+                                ? Colors.grey.shade700
+                                : Colors.grey.shade300),
+                        width: isSelected ? 3 : 1,
                       ),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 6,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                WatchlistBirdImage(
-                                  imagePathOrKey:
-                                      bird.imageUrl ?? bird.staticImageName,
-                                  width: double.infinity,
-                                  height: double.infinity,
+                    padding: const EdgeInsets.all(8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: WatchlistBirdImage(
+                            imagePathOrKey:
+                                bird.imageUrl ?? bird.staticImageName,
+                            fallbackKeys: [
+                              bird.commonName,
+                              bird.ebirdSpeciesCode,
+                            ],
+                            width: double.infinity,
+                            height: double.infinity,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                bird.commonName,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                Positioned(
-                                  top: 6,
-                                  left: 6,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withValues(alpha: 0.7),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      '${candidate.confidencePercent}%',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            PopupMenuButton<String>(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: Icon(
+                                Icons.more_horiz,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                              onSelected: (action) {
+                                if (action == 'watchlist') {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => UnobservedDetailScreen(
+                                        bird: bird,
+                                        shouldUseRuleMatching: true,
                                       ),
                                     ),
-                                  ),
-                                ),
-                                Positioned(
-                                  top: 2,
-                                  right: 2,
-                                  child: PopupMenuButton<String>(
-                                    icon: const Icon(
-                                      Icons.more_horiz,
-                                      color: Colors.white,
-                                    ),
-                                    onSelected: (action) {
-                                      if (action == 'watchlist') {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute<void>(
-                                            builder: (_) => UnobservedDetailScreen(
-                                              bird: bird,
-                                              shouldUseRuleMatching: true,
+                                  );
+                                } else if (action == 'predict') {
+                                  final now = DateTime.now();
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => BirdMigrationMapScreen(
+                                        birds: [
+                                          BirdDateInput(
+                                            birdId: bird.birdId,
+                                            commonName: bird.commonName,
+                                            imageName: bird.imageUrl ??
+                                                bird.staticImageName,
+                                            ebirdSpeciesCode:
+                                                bird.ebirdSpeciesCode,
+                                            startDate: now,
+                                            endDate: now.add(
+                                              const Duration(days: 7),
                                             ),
                                           ),
-                                        );
-                                      }
-                                    },
-                                    itemBuilder: (_) => const [
-                                      PopupMenuItem(
-                                        value: 'watchlist',
-                                        child: Text('Add to Watchlist'),
+                                        ],
+                                        isPredictFlow: false,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  );
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                  value: 'watchlist',
+                                  child: Text('Add to Watchlist'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'predict',
+                                  child: Text('Predict Migrations'),
                                 ),
                               ],
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          confText,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            bird.commonName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          if (bird.scientificName != null)
-                            Text(
-                              bird.scientificName!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontStyle: FontStyle.italic,
-                                color: Colors.grey,
-                              ),
-                            ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 );
               },
             ),
+          ),
+        ],
+      ),
     );
   }
 }

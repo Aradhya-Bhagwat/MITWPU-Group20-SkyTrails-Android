@@ -13,11 +13,26 @@ class NewsCard extends StatelessWidget {
     required this.onTap,
   });
 
+  String _formattedDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return 'RECENT NEWS';
+    final parsed = DateTime.tryParse(raw.trim());
+    if (parsed == null) return raw.split('T').first;
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    return '${months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final borderColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12);
     final hasRemoteImage = item.imageName.startsWith('http');
+    final source = (item.sourceName != null && item.sourceName!.trim().isNotEmpty)
+        ? item.sourceName!.trim().toUpperCase()
+        : 'SKYTRAILS';
 
     return GestureDetector(
       onTap: onTap,
@@ -26,23 +41,15 @@ class NewsCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: cardColor,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+          border: Border.all(color: borderColor, width: 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Top 45% image
+            // Top 42% image
             Expanded(
-              flex: 45,
+              flex: 42,
               child: hasRemoteImage
                   ? Image.network(
                       item.imageName,
@@ -57,11 +64,11 @@ class NewsCard extends StatelessWidget {
                       fit: BoxFit.cover,
                     ),
             ),
-            // Bottom 55% content
+            // Bottom 58% content
             Expanded(
-              flex: 55,
+              flex: 58,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -69,7 +76,7 @@ class NewsCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            item.publishedAt?.split('T').first ?? 'Recent',
+                            _formattedDate(item.publishedAt),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -82,8 +89,10 @@ class NewsCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (item.sourceName != null && item.sourceName!.isNotEmpty)
-                          Container(
+                        const SizedBox(width: 8),
+                        Flexible(
+                          flex: 0,
+                          child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 3,
@@ -93,7 +102,9 @@ class NewsCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              item.sourceName!,
+                              source,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -101,32 +112,45 @@ class NewsCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      item.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
                     const SizedBox(height: 6),
-                    Text(
-                      item.summary,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.65),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15.5,
+                              height: 1.2,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Flexible(
+                            child: Text(
+                              item.summary,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.25,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.65),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 4),
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [

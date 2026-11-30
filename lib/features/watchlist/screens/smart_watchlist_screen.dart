@@ -280,6 +280,7 @@ class _SmartWatchlistScreenState extends State<SmartWatchlistScreen> {
                               title: b.commonName,
                               subtitle: b.family ?? 'Tap to add to watchlist',
                               imageKey: b.imageUrl ?? b.staticImageName,
+                              fallbackKeys: [b.commonName, b.ebirdSpeciesCode],
                               isObserved: false,
                               onTap: () => _onTapRecommendedBird(b),
                             ),
@@ -329,6 +330,12 @@ class _SmartWatchlistScreenState extends State<SmartWatchlistScreen> {
                                   subtitle:
                                       '$dateStr${entry.locationDisplayName != null ? ' • ${entry.locationDisplayName}' : ''}',
                                   imageKey: photoKey,
+                                  fallbackKeys: [
+                                    entry.bird?.commonName,
+                                    entry.bird?.staticImageName,
+                                    entry.bird?.ebirdSpeciesCode,
+                                    entry.displayName,
+                                  ],
                                   isObserved: entry.isObserved,
                                   notifyUpcoming: entry.notifyUpcoming,
                                   onToggleRemind: entry.isObserved
@@ -365,6 +372,7 @@ class _BirdRowTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final String? imageKey;
+  final List<String?> fallbackKeys;
   final bool isObserved;
   final bool notifyUpcoming;
   final VoidCallback? onToggleRemind;
@@ -374,6 +382,7 @@ class _BirdRowTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.imageKey,
+    this.fallbackKeys = const [],
     required this.isObserved,
     this.notifyUpcoming = false,
     this.onToggleRemind,
@@ -407,6 +416,7 @@ class _BirdRowTile extends StatelessWidget {
           children: [
             WatchlistBirdImage(
               imagePathOrKey: imageKey,
+              fallbackKeys: fallbackKeys,
               width: 72,
               height: 72,
               borderRadius: BorderRadius.circular(12),

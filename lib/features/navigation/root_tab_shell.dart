@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/services/device_session_service.dart';
+import '../../core/widgets/account_sheet.dart';
+import '../../core/widgets/profile_location_header.dart';
 import '../auth/screens/start_screen.dart';
 import '../auth/services/user_session.dart';
 import '../home/screens/home_screen.dart';
@@ -7,12 +9,17 @@ import '../identification/screens/identification_home_screen.dart';
 import '../identification/services/identification_manager.dart';
 import '../watchlist/screens/watchlist_home_screen.dart';
 import '../watchlist/services/watchlist_repository.dart';
+import 'widgets/liquid_glass_nav_bar.dart';
 
 /// Root 3-tab navigation shell matching iOS `RootTabBarController.swift`.
-/// Handles auth-gating on Tabs 1 & 2, Android Back-to-Home, logout redirect,
-/// and foreground device-session validation.
+/// Adapts between iPadOS top-centered floating Liquid Glass capsule bar on
+/// Android tablets (`shortestSide >= 600`) and iPhone bottom floating Liquid
+/// Glass dock on Android phones, while preserving auth-gating, Android
+/// back-to-Home, logout redirect, and device-session validation.
 class RootTabShell extends StatefulWidget {
-  const RootTabShell({super.key});
+  final List<Widget>? pages;
+
+  const RootTabShell({super.key, this.pages});
 
   @override
   State<RootTabShell> createState() => _RootTabShellState();
@@ -81,6 +88,10 @@ class _RootTabShellState extends State<RootTabShell>
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final isTablet = size.shortestSide >= 600 && size.width >= 600;
+    final bottomInset = isTablet ? 20.0 : 94.0;
+
     return PopScope(
       canPop: _selectedIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -88,33 +99,93 @@ class _RootTabShellState extends State<RootTabShell>
           setState(() => _selectedIndex = 0);
         }
       },
-      child: Scaffold(
-        body: IndexedStack(
-          index: _selectedIndex,
-          children: const [
-            HomeScreen(),
-            WatchlistHomeScreen(),
-            IdentificationHomeScreen(),
-          ],
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: _onTabSelected,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.format_list_numbered),
-              label: 'Watchlist',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.manage_search),
-              label: 'Identification',
-            ),
-          ],
+      child: RootShellScope(
+        isTabletTopNav: isTablet,
+        bottomPadding: bottomInset,
+        child: Scaffold(
+          extendBody: true,
+          body: Stack(
+            children: [
+              IndexedStack(
+                index: _selectedIndex,
+                children: widget.pages ??
+                    const [
+                      HomeScreen(),
+                      WatchlistHomeScreen(),
+                      IdentificationHomeScreen(),
+                    ],
+              ),
+              if (isTablet)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: SizedBox(
+                        height: 48,
+                        child: size.width >= 760
+                            ? Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  LiquidGlassTabletTopBar(
+                                    selectedIndex: _selectedIndex,
+                                    onTap: _onTabSelected,
+                                  ),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: ProfileLocationHeader(
+                                      onProfileTap: () =>
+                                          AccountSheet.show(context),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Row(
+                                children: [
+                                  Expanded(
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: LiquidGlassTabletTopBar(
+                                          selectedIndex: _selectedIndex,
+                                          onTap: _onTabSelected,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  ProfileLocationHeader(
+                                    onProfileTap: () =>
+                                        AccountSheet.show(context),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Positioned(
+                  left: 18,
+                  right: 18,
+                  bottom: 0,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: LiquidGlassPhoneBottomBar(
+                        selectedIndex: _selectedIndex,
+                        onTap: _onTabSelected,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

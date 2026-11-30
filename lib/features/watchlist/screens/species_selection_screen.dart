@@ -132,6 +132,7 @@ class _SpeciesSelectionScreenState extends State<SpeciesSelectionScreen> {
                             tileColor: Theme.of(context).cardColor,
                             leading: WatchlistBirdImage(
                               imagePathOrKey: bird.imageUrl ?? bird.staticImageName,
+                              fallbackKeys: [bird.commonName, bird.ebirdSpeciesCode],
                               width: 52,
                               height: 52,
                               borderRadius: BorderRadius.circular(10),

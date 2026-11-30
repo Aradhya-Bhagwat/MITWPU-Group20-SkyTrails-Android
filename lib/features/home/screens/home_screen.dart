@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/account_sheet.dart';
 import '../../../core/widgets/in_app_browser_screen.dart';
-import '../../../core/widgets/profile_location_header.dart';
 import '../../auth/services/user_session.dart';
+import '../../navigation/widgets/liquid_glass_nav_bar.dart';
+import '../../watchlist/services/watchlist_repository.dart';
 import '../models/home_models.dart';
 import '../services/home_repository.dart';
 import '../widgets/news_card.dart';
@@ -12,6 +14,12 @@ import '../widgets/section_header.dart';
 import '../widgets/spot_to_visit_card.dart';
 import '../widgets/upcoming_bird_card.dart';
 import '../widgets/your_area_card.dart';
+import 'all_spots_screen.dart';
+import 'all_upcoming_birds_screen.dart';
+import 'bird_information_screen.dart';
+import 'bird_migration_map_screen.dart';
+import 'bird_selection_screen.dart';
+import 'predict_map_screen.dart';
 
 /// Home screen matching iOS `HomeViewController.swift`.
 class HomeScreen extends StatefulWidget {
@@ -36,25 +44,44 @@ class _HomeScreenState extends State<HomeScreen> {
   HomeScreenData? _data;
   bool _isLoading = true;
   int _currentNewsPage = 0;
+  Set<String> _favoriteBirdNames = {};
 
   @override
   void initState() {
     super.initState();
     LocationService.instance.addListener(_onLocationOrAuthChanged);
     UserSession.instance.addListener(_onLocationOrAuthChanged);
+    WatchlistRepository.instance.addListener(_syncFavoriteNames);
     _loadData(forceRefresh: false);
+    _syncFavoriteNames();
   }
 
   @override
   void dispose() {
     LocationService.instance.removeListener(_onLocationOrAuthChanged);
     UserSession.instance.removeListener(_onLocationOrAuthChanged);
+    WatchlistRepository.instance.removeListener(_syncFavoriteNames);
     _newsPageController.dispose();
     super.dispose();
   }
 
   void _onLocationOrAuthChanged() {
     _loadData(forceRefresh: true);
+  }
+
+  Future<void> _syncFavoriteNames() async {
+    try {
+      final myWlId = await WatchlistRepository.instance.ensureMyWatchlistExists();
+      final entries =
+          await WatchlistRepository.instance.fetchEntriesForWatchlist(myWlId);
+      final names = entries
+          .map((e) => (e.bird?.commonName ?? '').trim().toLowerCase())
+          .where((s) => s.isNotEmpty)
+          .toSet();
+      if (mounted) {
+        setState(() => _favoriteBirdNames = names);
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadData({required bool forceRefresh}) async {
@@ -78,11 +105,109 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onProfileTapped() => AccountSheet.show(context);
 
-  void _showStageNotice(String featureName) {
+  void _openAreaPredictionMap(HotspotPrediction hotspot) {
+    final now = DateTime.now();
+    final input = PredictionInputData(
+      locationName: hotspot.placeName,
+      locationDetail: hotspot.locationDetail,
+      latitude: hotspot.lat,
+      longitude: hotspot.lon,
+      areaValueKm: hotspot.pinRadiusKm.round().clamp(1, 50),
+      startDate: now,
+      endDate: now.add(const Duration(days: 7)),
+    );
+    final results = hotspot.birdSpecies
+        .map((b) => FinalPredictionResult(
+              birdName: b.birdName,
+              imageName: b.birdImageName,
+              likelySpot: hotspot.placeName,
+              matchedInputIndex: 0,
+              lat: hotspot.lat,
+              lon: hotspot.lon,
+              spottingProbability: b.sightabilityPercent,
+              weekNumber: b.weekNumber ?? hotspot.weekNumber,
+              residencyStatus: b.residencyStatus,
+              ebirdSpeciesCode: b.ebirdSpeciesCode,
+              weekScores: b.weekScores,
+              peakWeek: b.peakWeek,
+              allWeekNumbers: b.allWeekNumbers,
+            ))
+        .toList();
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PredictMapScreen(
+          startInInputMode: false,
+          initialInputs: [input],
+          initialResults: results,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleAreaFavorite(
+    BirdSpeciesDisplay bird,
+    HotspotPrediction hotspot,
+  ) async {
+    final added = await HomeRepository.instance.toggleBirdInMyWatchlist(
+      commonName: bird.birdName,
+      speciesCode: bird.ebirdSpeciesCode,
+      lat: hotspot.lat,
+      lon: hotspot.lon,
+      locationName: hotspot.locationDetail,
+    );
+    if (!mounted) return;
+    setState(() {
+      final updated = Set<String>.from(_favoriteBirdNames);
+      final key = bird.birdName.toLowerCase();
+      if (added) {
+        updated.add(key);
+      } else {
+        updated.remove(key);
+      }
+      _favoriteBirdNames = updated;
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$featureName will be migrated in the next stage.'),
+        content: Text(
+          added
+              ? 'Added ${bird.birdName} to My Watchlist'
+              : 'Removed ${bird.birdName} from My Watchlist',
+        ),
         duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _openBirdInfo(BirdSpeciesDisplay bird) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BirdInformationScreen(
+          birdName: bird.birdName,
+          speciesCode: bird.ebirdSpeciesCode,
+          imageName: bird.birdImageName,
+        ),
+      ),
+    );
+  }
+
+  void _openUpcomingBirdMap(UpcomingBirdUI bird) {
+    final now = DateTime.now();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BirdMigrationMapScreen(
+          birds: [
+            BirdDateInput(
+              birdId: bird.ebirdSpeciesCode ?? bird.title,
+              commonName: bird.title,
+              imageName: bird.imageName,
+              ebirdSpeciesCode: bird.ebirdSpeciesCode,
+              startDate: now,
+              endDate: now.add(const Duration(days: 7)),
+            ),
+          ],
+          isPredictFlow: false,
+        ),
       ),
     );
   }
@@ -95,29 +220,16 @@ class _HomeScreenState extends State<HomeScreen> {
         : const [_emptyNewsItem];
     final upcoming = data?.upcomingBirds ?? const [];
     final spots = data?.spots ?? const [];
+    final bottomInset = RootShellScope.of(context)?.bottomPadding ?? 24.0;
 
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => _loadData(forceRefresh: true),
         child: CustomScrollView(
           slivers: [
-            SliverAppBar(
-              floating: false,
-              pinned: true,
-              expandedHeight: 96,
-              flexibleSpace: const FlexibleSpaceBar(
-                titlePadding: EdgeInsetsDirectional.only(start: 16, bottom: 14),
-                title: Text(
-                  'Home',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 12, top: 6),
-                  child: ProfileLocationHeader(onProfileTap: _onProfileTapped),
-                ),
-              ],
+            RootScreenHeaderSliver(
+              title: 'Home',
+              onProfileTap: _onProfileTapped,
             ),
             if (_isLoading && data == null)
               const SliverFillRemaining(
@@ -132,7 +244,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 SliverToBoxAdapter(
                   child: YourAreaCard(
                     hotspot: data!.areaCard!,
-                    onCardTap: () => _showStageNotice('Spot Prediction Map'),
+                    favoriteBirdNames: _favoriteBirdNames,
+                    onCardTap: () => _openAreaPredictionMap(data.areaCard!),
+                    onBirdTap: _openBirdInfo,
+                    onToggleFavorite: (bird) =>
+                        _toggleAreaFavorite(bird, data.areaCard!),
                   ),
                 ),
                 const SliverToBoxAdapter(child: SizedBox(height: 12)),
@@ -142,7 +258,15 @@ class _HomeScreenState extends State<HomeScreen> {
               SliverToBoxAdapter(
                 child: SectionHeader(
                   title: "This Week's Species",
-                  onChevronTap: () => _showStageNotice("All This Week's Species"),
+                  onChevronTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AllUpcomingBirdsScreen(
+                        watchlistBirds: data?.watchlistUpcomingBirds ?? const [],
+                        recommendedBirds: data?.recommendedBirds ?? upcoming,
+                        allUpcoming: upcoming,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               SliverToBoxAdapter(
@@ -158,9 +282,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         return SizedBox(
                           width: 170,
                           child: PredictionActionCard(
-                            icon: Icons.route,
+                            icon: Icons.route_rounded,
                             title: 'Predict Migrations',
-                            onTap: () => _showStageNotice('Predict Migrations'),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => BirdSelectionScreen(
+                                  initialRegionalBirds: upcoming,
+                                ),
+                              ),
+                            ),
                           ),
                         );
                       }
@@ -169,7 +299,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: 170,
                         child: UpcomingBirdCard(
                           bird: bird,
-                          onTap: () => _showStageNotice(bird.title),
+                          onTap: () => _openUpcomingBirdMap(bird),
                         ),
                       );
                     },
@@ -181,7 +311,14 @@ class _HomeScreenState extends State<HomeScreen> {
               SliverToBoxAdapter(
                 child: SectionHeader(
                   title: 'Top Birding Spots',
-                  onChevronTap: () => _showStageNotice('Explore All Hotspots'),
+                  onChevronTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AllSpotsScreen(
+                        watchlistSpots: data?.watchlistSpots ?? const [],
+                        recommendedSpots: data?.recommendedSpots ?? spots,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               SliverToBoxAdapter(
@@ -197,9 +334,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         return SizedBox(
                           width: 170,
                           child: PredictionActionCard(
-                            icon: Icons.add_location_alt,
+                            icon: Icons.pin_drop_outlined,
                             title: 'Find Your Spots',
-                            onTap: () => _showStageNotice('Find Your Spots'),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const PredictMapScreen(
+                                  startInInputMode: true,
+                                ),
+                              ),
+                            ),
                           ),
                         );
                       }
@@ -208,7 +351,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: 170,
                         child: SpotToVisitCard(
                           spot: spot,
-                          onTap: () => _showStageNotice(spot.title),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => PredictMapScreen(
+                                startInInputMode: false,
+                                initialSpot: spot,
+                              ),
+                            ),
+                          ),
                         ),
                       );
                     },
@@ -222,7 +372,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 300,
+                  height: 320,
                   child: PageView.builder(
                     controller: _newsPageController,
                     itemCount: newsList.length,
@@ -233,7 +383,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         item: item,
                         onTap: () {
                           if (item.link.isEmpty) {
-                            _showStageNotice('Article preview');
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('No article link available right now.'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
                             return;
                           }
                           Navigator.of(context).push(
@@ -253,20 +408,27 @@ class _HomeScreenState extends State<HomeScreen> {
               if (newsList.length > 1)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 8, bottom: 24),
+                    padding: EdgeInsets.only(top: 8, bottom: bottomInset),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(newsList.length, (i) {
                         final active = i == _currentNewsPage;
-                        return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          width: active ? 8 : 6,
-                          height: active ? 8 : 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: active
-                                ? Theme.of(context).colorScheme.primary
-                                : Colors.grey.withValues(alpha: 0.4),
+                        return GestureDetector(
+                          onTap: () => _newsPageController.animateToPage(
+                            i,
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOut,
+                          ),
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            width: active ? 8 : 6,
+                            height: active ? 8 : 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: active
+                                  ? AppTheme.systemTeal
+                                  : Colors.grey.withValues(alpha: 0.4),
+                            ),
                           ),
                         );
                       }),
@@ -274,7 +436,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 )
               else
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
             ],
           ],
         ),

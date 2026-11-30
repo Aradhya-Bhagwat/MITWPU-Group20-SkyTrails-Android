@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../core/theme/app_theme.dart';
 import '../models/identification_models.dart';
 import '../services/identification_manager.dart';
+import '../widgets/id_flow_chrome.dart';
 import 'id_field_marks_screen.dart';
 import 'id_result_screen.dart';
 import 'id_shape_screen.dart';
@@ -65,12 +67,12 @@ class _IdSizeScreenState extends State<IdSizeScreen> {
     super.initState();
     _sizeIndex = (IdentificationManager.instance.selectedSizeCategory ?? 0)
         .clamp(0, 4);
+    IdentificationManager.instance.updateSize(_sizeIndex);
   }
 
   void _next() {
     final mgr = IdentificationManager.instance;
-    mgr.selectedSizeCategory = _sizeIndex;
-    mgr.runFilter();
+    mgr.updateSize(_sizeIndex);
 
     final idx = mgr.flowSteps.indexOf(IdentificationStep.size);
     final nextStep = (idx >= 0 && idx + 1 < mgr.flowSteps.length)
@@ -99,11 +101,13 @@ class _IdSizeScreenState extends State<IdSizeScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Bird Size Guide'),
         content: const Text(
-          '0: Very Small (4–6 in)\n'
-          '1: Small (6–9 in)\n'
-          '2: Medium (9–16 in)\n'
-          '3: Large (16–24 in)\n'
-          '4: Very Large (24+ in)',
+          'Compare the bird you saw to these common birds:\n\n'
+          '• Flowerpecker–Sparrow: Less than 6 inches\n'
+          '• Munia–Bulbul: 6–14 inches\n'
+          '• Myna–Peahen: 14–25 inches\n'
+          '• House Crow–Pond Heron: 25–59 inches\n'
+          '• Cattle Egret–Sarus Crane: 59 inches and over\n\n'
+          'Use the slider to select the size category.',
         ),
         actions: [
           TextButton(
@@ -117,90 +121,121 @@ class _IdSizeScreenState extends State<IdSizeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? Colors.black : Colors.white;
     final bracket = _brackets[_sizeIndex];
-    final progress = IdentificationManager.instance
-        .progressFor(IdentificationStep.size);
+    final progress =
+        IdentificationManager.instance.progressFor(IdentificationStep.size);
+    final subLabelColor =
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Estimate Size'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            onPressed: _showSizeGuide,
+      backgroundColor: bgColor,
+      body: Column(
+        children: [
+          IdFlowHeader(
+            title: 'Estimate Size',
+            progress: progress,
+            onInfo: _showSizeGuide,
+            onConfirm: _next,
           ),
-          IconButton(
-            icon: const Icon(Icons.check),
-            onPressed: _next,
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Spacer(flex: 3),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset(
+                              bracket.smallAsset,
+                              height: 112,
+                              fit: BoxFit.contain,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              bracket.smallName,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: subLabelColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 36, left: 8, right: 8),
+                        child: Icon(
+                          Icons.swap_horiz_rounded,
+                          size: 26,
+                          color: subLabelColor,
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset(
+                              bracket.largeAsset,
+                              height: 120,
+                              fit: BoxFit.contain,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              bracket.largeName,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: subLabelColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: AppTheme.systemBlue,
+                      inactiveTrackColor: Colors.grey.withValues(alpha: 0.25),
+                      thumbColor: AppTheme.systemBlue,
+                      overlayColor: AppTheme.systemBlue.withValues(alpha: 0.14),
+                      trackHeight: 4,
+                    ),
+                    child: Slider(
+                      value: _sizeIndex.toDouble(),
+                      min: 0,
+                      max: 4,
+                      divisions: 4,
+                      onChanged: (v) {
+                        setState(() => _sizeIndex = v.round());
+                        IdentificationManager.instance.updateSize(_sizeIndex);
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    bracket.label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(flex: 3),
+                ],
+              ),
+            ),
           ),
         ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            LinearProgressIndicator(value: progress),
-            const SizedBox(height: 24),
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Image.asset(bracket.smallAsset, height: 110, fit: BoxFit.contain),
-                          const SizedBox(height: 8),
-                          Text(
-                            bracket.smallName,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8),
-                      child: Text('↔', style: TextStyle(fontSize: 28)),
-                    ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Image.asset(bracket.largeAsset, height: 110, fit: BoxFit.contain),
-                          const SizedBox(height: 8),
-                          Text(
-                            bracket.largeName,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
-            Text(
-              bracket.label,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Slider(
-              value: _sizeIndex.toDouble(),
-              min: 0,
-              max: 4,
-              divisions: 4,
-              onChanged: (v) {
-                setState(() => _sizeIndex = v.round());
-                IdentificationManager.instance.selectedSizeCategory = _sizeIndex;
-              },
-            ),
-          ],
-        ),
       ),
     );
   }

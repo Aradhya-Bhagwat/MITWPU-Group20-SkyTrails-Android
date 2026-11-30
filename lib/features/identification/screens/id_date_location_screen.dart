@@ -3,6 +3,7 @@ import '../../../core/services/location_service.dart';
 import '../../../core/widgets/location_picker_sheet.dart';
 import '../models/identification_models.dart';
 import '../services/identification_manager.dart';
+import '../widgets/id_flow_chrome.dart';
 import 'id_field_marks_screen.dart';
 import 'id_result_screen.dart';
 import 'id_shape_screen.dart';
@@ -49,6 +50,10 @@ class _IdDateLocationScreenState extends State<IdDateLocationScreen> {
     );
     if (changed == true && mounted) {
       setState(() => _locationName = LocationService.instance.locationName);
+      await IdentificationManager.instance.updateLocationCoordinates(
+        LocationService.instance.lat,
+        LocationService.instance.lon,
+      );
     }
   }
 
@@ -83,67 +88,77 @@ class _IdDateLocationScreenState extends State<IdDateLocationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final progress = IdentificationManager.instance
         .progressFor(IdentificationStep.dateLocation);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Enter Date and Location'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.check),
-            onPressed: _next,
-            tooltip: 'Next',
+      backgroundColor: isDark ? Colors.black : const Color(0xFFF2F2F7),
+      body: Column(
+        children: [
+          IdFlowHeader(
+            title: 'Enter Date and Location',
+            progress: progress,
+            onConfirm: _next,
           ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            LinearProgressIndicator(value: progress),
-            const SizedBox(height: 20),
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: ListView(
                 children: [
-                  ListTile(
-                    leading: const Icon(Icons.calendar_today),
-                    title: const Text('Observation Date'),
-                    trailing: Text(
-                      '${_selectedDate.year}-${_selectedDate.month}-${_selectedDate.day}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    onTap: _pickDate,
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.location_on_outlined),
-                    title: const Text('Location'),
-                    subtitle: Text(_locationName),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _pickLocation,
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.my_location, color: Color(0xFF007AFF)),
-                    title: const Text('Use Current Location'),
-                    onTap: () async {
-                      await LocationService.instance.refreshGpsLocation();
-                      if (mounted) {
-                        setState(
-                          () => _locationName = LocationService.instance.locationName,
-                        );
-                      }
-                    },
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.calendar_today),
+                          title: const Text('Observation Date'),
+                          trailing: Text(
+                            '${_selectedDate.year}-${_selectedDate.month}-${_selectedDate.day}',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          onTap: _pickDate,
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.location_on_outlined),
+                          title: const Text('Location'),
+                          subtitle: Text(_locationName),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: _pickLocation,
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(
+                            Icons.my_location,
+                            color: Color(0xFF007AFF),
+                          ),
+                          title: const Text('Use Current Location'),
+                          onTap: () async {
+                            await LocationService.instance.refreshGpsLocation();
+                            if (mounted) {
+                              setState(
+                                () => _locationName =
+                                    LocationService.instance.locationName,
+                              );
+                              await IdentificationManager.instance
+                                  .updateLocationCoordinates(
+                                LocationService.instance.lat,
+                                LocationService.instance.lon,
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

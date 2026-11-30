@@ -171,8 +171,8 @@ class _ObservedDetailScreenState extends State<ObservedDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fallbackKey = (widget.bird ?? widget.entry?.bird)?.imageUrl ??
-        (widget.bird ?? widget.entry?.bird)?.staticImageName;
+    final bird = widget.bird ?? widget.entry?.bird;
+    final fallbackKey = bird?.imageUrl ?? bird?.staticImageName;
 
     return Scaffold(
       appBar: AppBar(
@@ -200,6 +200,11 @@ class _ObservedDetailScreenState extends State<ObservedDetailScreen> {
                 children: [
                   WatchlistBirdImage(
                     imagePathOrKey: _localPhotoPath ?? fallbackKey,
+                    fallbackKeys: [
+                      bird?.commonName,
+                      bird?.staticImageName,
+                      bird?.ebirdSpeciesCode,
+                    ],
                     width: 170,
                     height: 170,
                     borderRadius: BorderRadius.circular(18),

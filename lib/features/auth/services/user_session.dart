@@ -23,10 +23,19 @@ class UserSession extends ChangeNotifier {
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
 
   SkyTrailsUser? _currentUser;
+  bool _testBypassAuthCheck = false;
   SkyTrailsUser? get currentUser => isAuthenticated ? _currentUser : null;
 
   bool get isAuthenticated =>
-      _currentUser != null && Supabase.instance.client.auth.currentSession != null;
+      _currentUser != null &&
+      (_testBypassAuthCheck || Supabase.instance.client.auth.currentSession != null);
+
+  @visibleForTesting
+  void setUserForTesting(SkyTrailsUser? user) {
+    _currentUser = user;
+    _testBypassAuthCheck = user != null;
+    notifyListeners();
+  }
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
