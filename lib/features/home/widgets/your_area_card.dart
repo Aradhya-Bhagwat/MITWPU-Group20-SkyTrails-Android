@@ -214,12 +214,22 @@ class YourAreaCard extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    top: 24,
+                    top: 20,
                     left: 20,
                     right: 100,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text(
+                          'YOUR AREA',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.0,
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
                         Text(
                           hotspot.placeName,
                           maxLines: 1,

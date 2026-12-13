@@ -40,21 +40,24 @@ void main() {
       );
 
       expect(find.text('S K Y T R A I L S'), findsOneWidget);
-      expect(find.text('Send OTP'), findsOneWidget);
+      expect(find.text('Sign In'), findsOneWidget);
+      expect(find.text('Forgot Password?'), findsOneWidget);
+      expect(find.text('Continue with Apple'), findsNothing);
+      expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.text('First Name'), findsNothing);
 
-      // Empty email validation on Login
-      await tester.tap(find.text('Send OTP'));
+      // Empty email/password validation on Login
+      await tester.tap(find.text('Sign In'));
       await tester.pumpAndSettle();
-      expect(find.text('Please enter your email'), findsOneWidget);
+      expect(find.text('Enter a valid email and password'), findsOneWidget);
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
       // Invalid email validation on Login
       await tester.enterText(find.byType(TextField).first, 'bad-email');
-      await tester.tap(find.text('Send OTP'));
+      await tester.tap(find.text('Sign In'));
       await tester.pumpAndSettle();
-      expect(find.text('Invalid email'), findsOneWidget);
+      expect(find.text('Enter a valid email and password'), findsOneWidget);
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
@@ -63,12 +66,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('First Name'), findsOneWidget);
       expect(find.text('Last Name'), findsOneWidget);
+      expect(find.text('Create Account'), findsOneWidget);
+      expect(find.text('Sign up with Apple'), findsNothing);
+      expect(find.text('Sign up with Google'), findsOneWidget);
       expect(find.text('Terms and Conditions'), findsOneWidget);
 
       // Empty signup fields validation
-      await tester.tap(find.text('Send OTP'));
+      await tester.ensureVisible(find.text('Create Account'));
+      await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
-      expect(find.text('Please enter first name, last name and email'), findsOneWidget);
+      expect(
+        find.text(
+          'Enter your name and a valid email, then enter a password of at least 8 characters and confirm it',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('OtpInputField accepts 6 digits and triggers onCompleted', (tester) async {

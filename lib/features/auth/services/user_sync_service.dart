@@ -37,9 +37,10 @@ class UserSyncService {
     required String userId,
     required File file,
   }) async {
+    final normalizedUserId = userId.toLowerCase();
     final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final fileName = 'profile_${userId}_$timestamp.jpg';
-    final storagePath = 'profiles/$userId/$fileName';
+    final fileName = 'profile_${normalizedUserId}_$timestamp.jpg';
+    final storagePath = 'profiles/$normalizedUserId/$fileName';
     await _client.storage.from('photos').upload(
           storagePath,
           file,
@@ -48,6 +49,10 @@ class UserSyncService {
             contentType: 'image/jpeg',
           ),
         );
-    return '${SupabaseConfig.projectUrl}/storage/v1/object/public/photos/$storagePath';
+    return SupabaseConfig.storageObjectUrl(
+      bucket: 'photos',
+      path: storagePath,
+      authenticated: true,
+    );
   }
 }

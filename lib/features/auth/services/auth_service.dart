@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/config/supabase_config.dart';
 import '../models/user_model.dart';
 
 /// Email validation helper matching iOS `String.isValidEmail`.
@@ -13,6 +14,109 @@ class AuthService {
   static final AuthService instance = AuthService._();
 
   SupabaseClient get _client => Supabase.instance.client;
+
+  /// Builds a [SkyTrailsUser] from a Supabase [User], matching iOS `SupabaseUserResponse`.
+  SkyTrailsUser userFromAuthUser(User authUser, {String? fallbackEmail}) {
+    final meta = authUser.userMetadata ?? <String, dynamic>{};
+    final resolvedEmail =
+        (authUser.email != null && authUser.email!.isNotEmpty)
+            ? authUser.email!
+            : (fallbackEmail ?? '');
+
+    final given = (meta['given_name'] ?? '').toString().trim();
+    final family = (meta['family_name'] ?? '').toString().trim();
+    final composed = [given, family].where((s) => s.isNotEmpty).join(' ');
+
+    final fallbackPrefix = resolvedEmail.split('@').first;
+    final rawName = meta['name'] ??
+        meta['full_name'] ??
+        (composed.isNotEmpty ? composed : null) ??
+        meta['given_name'] ??
+        meta['family_name'] ??
+        meta['preferred_username'] ??
+        (fallbackPrefix.isNotEmpty ? fallbackPrefix : 'User');
+
+    final rawPhoto = meta['avatar_url'] ??
+        meta['picture'] ??
+        meta['profile_image'] ??
+        meta['photo_url'] ??
+        meta['profile_photo'] ??
+        'defaultProfile';
+
+    return SkyTrailsUser(
+      userId: authUser.id,
+      name: rawName.toString(),
+      gender: (meta['gender'] ?? 'Not Specified').toString(),
+      email: resolvedEmail,
+      profilePhoto: rawPhoto.toString(),
+    );
+  }
+
+  /// Signs up with email, password, and display name.
+  Future<({SkyTrailsUser user, Session? session})> signUp({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final response = await _client.auth.signUp(
+      email: email.trim().toLowerCase(),
+      password: password,
+      data: {'name': name.trim()},
+    );
+
+    final authUser = response.user ?? response.session?.user;
+    if (authUser == null) {
+      throw const AuthException('Unexpected response from auth server.');
+    }
+
+    return (
+      user: userFromAuthUser(authUser, fallbackEmail: email.trim().toLowerCase()),
+      session: response.session,
+    );
+  }
+
+  /// Signs in with email and password.
+  Future<({SkyTrailsUser user, Session session})> signIn({
+    required String email,
+    required String password,
+  }) async {
+    final response = await _client.auth.signInWithPassword(
+      email: email.trim().toLowerCase(),
+      password: password,
+    );
+
+    final session = response.session;
+    final authUser = response.user ?? session?.user;
+    if (session == null || authUser == null) {
+      throw const AuthException('Unexpected response from auth server.');
+    }
+
+    return (
+      user: userFromAuthUser(authUser, fallbackEmail: email.trim().toLowerCase()),
+      session: session,
+    );
+  }
+
+  /// Updates the current user's password (used after OTP verification in Forgot Password).
+  Future<void> updateUserPassword(String newPassword) async {
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
+  }
+
+  /// Updates `avatar_url` in Supabase Auth user metadata, matching iOS `updateUserProfilePhotoMetadata`.
+  Future<void> updateUserProfilePhotoMetadata(String profilePhoto) async {
+    await _client.auth.updateUser(
+      UserAttributes(data: {'avatar_url': profilePhoto}),
+    );
+  }
+
+  /// Launches OAuth sign-in flow (Google / Apple) with PKCE redirect to `skytrails://auth/callback`.
+  Future<bool> signInWithOAuth(OAuthProvider provider) async {
+    return _client.auth.signInWithOAuth(
+      provider,
+      redirectTo: SupabaseConfig.redirectUrl,
+      authScreenLaunchMode: LaunchMode.externalApplication,
+    );
+  }
 
   /// Checks whether an email is already registered via `check_user_email_exists` RPC,
   /// falling back to querying `public.users` just like iOS `SupabaseAuthService.userExists`.
@@ -66,25 +170,10 @@ class AuthService {
       throw const AuthException('Unexpected response from auth server.');
     }
 
-    final meta = authUser.userMetadata ?? {};
-    final resolvedEmail = authUser.email ?? email.trim().toLowerCase();
-    final fallbackName = resolvedEmail.split('@').first;
-    final displayName = (meta['name'] ??
-            meta['full_name'] ??
-            (fallbackName.isNotEmpty ? fallbackName : 'User'))
-        .toString();
-
-    final user = SkyTrailsUser(
-      userId: authUser.id,
-      name: displayName,
-      gender: (meta['gender'] ?? 'Not Specified').toString(),
-      email: resolvedEmail,
-      profilePhoto:
-          (meta['avatar_url'] ?? meta['profile_photo'] ?? 'defaultProfile')
-              .toString(),
+    return (
+      user: userFromAuthUser(authUser, fallbackEmail: email.trim().toLowerCase()),
+      session: session,
     );
-
-    return (user: user, session: session);
   }
 
   Future<void> signOut() async {

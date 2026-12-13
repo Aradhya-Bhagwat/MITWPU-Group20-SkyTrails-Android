@@ -1,9 +1,9 @@
-import 'dart:io';
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import '../../features/auth/services/user_session.dart';
 import '../services/location_service.dart';
 import 'location_picker_sheet.dart';
+import 'profile_avatar.dart';
 
 /// Location pill + circular profile avatar matching iOS `ProfileLocationHeaderView.swift`
 /// with frosted liquid-glass styling.
@@ -121,7 +121,7 @@ class ProfileLocationHeader extends StatelessWidget {
                           ),
                         ),
                         child: ClipOval(
-                          child: _buildAvatarImage(photo),
+                          child: ProfileAvatar(photo: photo, size: 36),
                         ),
                       ),
                     ),
@@ -132,29 +132,6 @@ class ProfileLocationHeader extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildAvatarImage(String? photo) {
-    if (photo != null && photo.startsWith('http')) {
-      return Image.network(
-        photo,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Image.asset(
-          'assets/images/default_profile.png',
-          fit: BoxFit.cover,
-        ),
-      );
-    }
-    if (photo != null && (photo.contains('/') || photo.contains('\\'))) {
-      final file = File(photo);
-      if (file.existsSync()) {
-        return Image.file(file, fit: BoxFit.cover);
-      }
-    }
-    return Image.asset(
-      'assets/images/default_profile.png',
-      fit: BoxFit.cover,
     );
   }
 }

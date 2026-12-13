@@ -23,4 +23,47 @@ class SupabaseConfig {
       anonKey.isNotEmpty &&
       !projectUrl.contains('YOUR_PROJECT_REF') &&
       !anonKey.contains('YOUR_SUPABASE_ANON_KEY');
+
+  /// Builds a Supabase Storage object URL, matching iOS `SupabaseConfig.storageObjectURL`.
+  static String storageObjectUrl({
+    required String bucket,
+    required String path,
+    bool authenticated = true,
+  }) {
+    final cleaned = path.replaceAll(RegExp(r'^/+|/+$'), '');
+    final mode = authenticated ? 'authenticated' : 'public';
+    return '$projectUrl/storage/v1/object/$mode/$bucket/$cleaned';
+  }
+
+  /// Normalizes `/storage/v1/object/public/photos/` URLs to `/authenticated/photos/`.
+  static String normalizeAuthenticatedStorageUrl(String urlString) {
+    return urlString.replaceFirst(
+      '/storage/v1/object/public/photos/',
+      '/storage/v1/object/authenticated/photos/',
+    );
+  }
+
+  /// Returns auth headers for authenticated Supabase Storage URLs, or `null` for other URLs.
+  static Map<String, String>? authenticatedStorageHeaders(
+    String urlString, {
+    String? accessToken,
+  }) {
+    final normalized = normalizeAuthenticatedStorageUrl(urlString);
+    final uri = Uri.tryParse(normalized);
+    final projectUri = Uri.tryParse(projectUrl);
+    if (uri == null || projectUri == null) return null;
+
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != 'https' && scheme != 'http') return null;
+
+    if (uri.host == projectUri.host &&
+        uri.path.contains('/storage/v1/object/authenticated/')) {
+      return {
+        'apikey': anonKey,
+        if (accessToken != null && accessToken.isNotEmpty)
+          'Authorization': 'Bearer $accessToken',
+      };
+    }
+    return null;
+  }
 }

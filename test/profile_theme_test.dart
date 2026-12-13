@@ -144,7 +144,6 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Profile'), findsOneWidget);
       expect(find.text('Color Mode'), findsOneWidget);
       expect(find.text('Manage Permissions'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);

@@ -28,13 +28,35 @@ class UserSession extends ChangeNotifier {
 
   bool get isAuthenticated =>
       _currentUser != null &&
-      (_testBypassAuthCheck || Supabase.instance.client.auth.currentSession != null);
+      (_testBypassAuthCheck ||
+          Supabase.instance.client.auth.currentSession != null);
 
   @visibleForTesting
   void setUserForTesting(SkyTrailsUser? user) {
     _currentUser = user;
     _testBypassAuthCheck = user != null;
     notifyListeners();
+  }
+
+  /// Returns the current Supabase access token from the live session or secure storage.
+  Future<String?> getAccessToken() async {
+    try {
+      final live = Supabase.instance.client.auth.currentSession?.accessToken;
+      if (live != null && live.isNotEmpty) return live;
+    } catch (_) {}
+    try {
+      return await _secureStorage.read(key: _accessTokenKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String? get currentAccessTokenSync {
+    try {
+      return Supabase.instance.client.auth.currentSession?.accessToken;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> init() async {
@@ -53,22 +75,32 @@ class UserSession extends ChangeNotifier {
     final session = Supabase.instance.client.auth.currentSession;
     if (session != null) {
       await _persistTokens(session);
-      if (_currentUser == null) {
-        final serverProfile = await _tryFetchProfile(session.user.id);
-        final email = session.user.email ?? '';
-        final fallback = email.split('@').first;
-        _currentUser = serverProfile ??
-            SkyTrailsUser(
-              userId: session.user.id,
-              name: fallback.isNotEmpty ? fallback : 'User',
-              gender: 'Not Specified',
-              email: email,
-              profilePhoto: 'defaultProfile',
-            );
-        await saveUser(_currentUser!);
-      } else {
-        await syncProfileWithServer();
-      }
+      final authDerived = AuthService.instance.userFromAuthUser(session.user);
+      final cached = (_currentUser?.userId == session.user.id)
+          ? _currentUser
+          : null;
+
+      final resolvedName = _firstNonEmpty([
+            cached?.name,
+            authDerived.name,
+          ]) ??
+          'User';
+      final resolvedPhoto = _firstValidPhoto([
+            cached?.profilePhoto,
+            authDerived.profilePhoto,
+          ]) ??
+          'defaultProfile';
+
+      _currentUser = SkyTrailsUser(
+        userId: session.user.id,
+        name: resolvedName,
+        gender: cached?.gender ?? authDerived.gender,
+        email: authDerived.email,
+        profilePhoto: resolvedPhoto,
+      );
+      await saveUser(_currentUser!);
+      await syncProfileWithServer();
+
       final valid = await DeviceSessionService.instance
           .validateCurrentSession(session.user.id);
       if (!valid) {
@@ -103,14 +135,14 @@ class UserSession extends ChangeNotifier {
 
     notifyListeners();
 
-    // Sync user row & register device session in background
     try {
       await UserSyncService.instance.upsertUser(user);
     } catch (e) {
       debugPrint('UserSession upsertUser error: $e');
     }
 
-    final allowed = await DeviceSessionService.instance.registerSession(user.userId);
+    final allowed =
+        await DeviceSessionService.instance.registerSession(user.userId);
     if (!allowed) {
       await logout();
     }
@@ -123,7 +155,18 @@ class UserSession extends ChangeNotifier {
 
     final remote = await _tryFetchProfile(userId);
     if (remote != null) {
-      await saveUser(remote);
+      final cached = (_currentUser?.userId == userId) ? _currentUser : null;
+      final resolvedPhoto = _firstValidPhoto([
+            remote.profilePhoto,
+            cached?.profilePhoto,
+          ]) ??
+          'defaultProfile';
+      await saveUser(
+        remote.copyWith(
+          name: _firstNonEmpty([remote.name, cached?.name]) ?? remote.name,
+          profilePhoto: resolvedPhoto,
+        ),
+      );
     }
   }
 
@@ -137,7 +180,8 @@ class UserSession extends ChangeNotifier {
 
   Future<void> _persistTokens(Session session) async {
     try {
-      await _secureStorage.write(key: _accessTokenKey, value: session.accessToken);
+      await _secureStorage.write(
+          key: _accessTokenKey, value: session.accessToken);
       if (session.refreshToken != null) {
         await _secureStorage.write(
           key: _refreshTokenKey,
@@ -157,6 +201,24 @@ class UserSession extends ChangeNotifier {
       debugPrint('AuthService.signOut error: $e');
     }
 
+    await _clearLocalCredentials();
+    _currentUser = null;
+    notifyListeners();
+  }
+
+  /// Deterministically clears all local credentials and cached user data
+  /// after server-side account deletion succeeds (never revoking the deleted session remotely).
+  Future<void> completeLocalDeletionCleanup() async {
+    await DeviceSessionService.instance.clearLocalSessionReference();
+    await _clearLocalCredentials();
+    try {
+      await AuthService.instance.signOut();
+    } catch (_) {}
+    _currentUser = null;
+    notifyListeners();
+  }
+
+  Future<void> _clearLocalCredentials() async {
     try {
       await _secureStorage.delete(key: _accessTokenKey);
       await _secureStorage.delete(key: _refreshTokenKey);
@@ -164,7 +226,25 @@ class UserSession extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userKey);
-    _currentUser = null;
-    notifyListeners();
+  }
+
+  static String? _firstNonEmpty(List<String?> values) {
+    for (final v in values) {
+      final trimmed = v?.trim();
+      if (trimmed != null && trimmed.isNotEmpty) return trimmed;
+    }
+    return null;
+  }
+
+  static String? _firstValidPhoto(List<String?> values) {
+    for (final v in values) {
+      final trimmed = v?.trim();
+      if (trimmed != null &&
+          trimmed.isNotEmpty &&
+          trimmed != 'defaultProfile') {
+        return trimmed;
+      }
+    }
+    return null;
   }
 }

@@ -1,13 +1,12 @@
-import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import '../../../core/config/supabase_config.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/user_session.dart';
 import '../services/user_sync_service.dart';
-import '../widgets/otp_input_field.dart';
+import 'forgot_password_screen.dart';
 
-/// Email OTP Login view matching iOS `LoginViewController.swift`.
+/// Email & Password Login view matching iOS `LoginViewController.swift`.
 class LoginView extends StatefulWidget {
   final VoidCallback onAuthenticated;
 
@@ -22,41 +21,14 @@ class LoginView extends StatefulWidget {
 
 class _LoginViewState extends State<LoginView> {
   final _emailController = TextEditingController();
-  final _otpKey = GlobalKey<OtpInputFieldState>();
-
-  bool _isOtpRequired = false;
+  final _passwordController = TextEditingController();
   bool _isLoading = false;
-  String? _pendingEmail;
-  String _otpValue = '';
-  int _resendSecondsRemaining = 0;
-  Timer? _resendTimer;
 
   @override
   void dispose() {
-    _resendTimer?.cancel();
     _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
-  }
-
-  void _startResendCooldown() {
-    _resendTimer?.cancel();
-    setState(() {
-      _resendSecondsRemaining = SupabaseConfig.otpResendCooldownSeconds;
-    });
-    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() {
-        if (_resendSecondsRemaining <= 1) {
-          _resendSecondsRemaining = 0;
-          timer.cancel();
-        } else {
-          _resendSecondsRemaining--;
-        }
-      });
-    });
   }
 
   Future<void> _showAlert(String message) async {
@@ -76,44 +48,29 @@ class _LoginViewState extends State<LoginView> {
   }
 
   String _mapLoginError(Object error) {
-    final msg = error.toString().replaceFirst('Exception: ', '');
-    final lower = msg.toLowerCase();
-    if (lower.contains('rate limit') || lower.contains('too many')) {
-      return 'Too many OTP requests. Please wait a minute and try again.';
-    }
-    return msg;
+    if (error is AuthException) return error.message;
+    return error.toString().replaceFirst('Exception: ', '');
   }
 
-  Future<void> _sendOtp() async {
+  Future<void> _signInWithPassword() async {
     final email = _emailController.text.trim().toLowerCase();
-    if (email.isEmpty) {
-      await _showAlert('Please enter your email');
-      return;
-    }
-    if (!isValidEmail(email)) {
-      await _showAlert('Invalid email');
+    final password = _passwordController.text;
+
+    if (!isValidEmail(email) || password.isEmpty) {
+      await _showAlert('Enter a valid email and password');
       return;
     }
 
     setState(() => _isLoading = true);
     try {
-      final exists = await AuthService.instance.userExists(email);
-      if (!exists) {
-        await _showAlert('No account found. Please sign up first.');
-        return;
-      }
-
-      await AuthService.instance.sendOtp(email: email, createUser: false);
-      if (!mounted) return;
-      setState(() {
-        _pendingEmail = email;
-        _isOtpRequired = true;
-        _otpValue = '';
-      });
-      _otpKey.currentState?.clear();
-      _startResendCooldown();
-      await _showAlert(
-        'OTP sent. Enter the ${SupabaseConfig.otpLength}-digit OTP from your email.',
+      final result = await AuthService.instance.signIn(
+        email: email,
+        password: password,
+      );
+      await _finishSignIn(
+        authUser: result.user,
+        session: result.session,
+        email: email,
       );
     } catch (e) {
       await _showAlert(_mapLoginError(e));
@@ -122,105 +79,133 @@ class _LoginViewState extends State<LoginView> {
     }
   }
 
-  Future<void> _verifyOtp() async {
-    final email = _pendingEmail ?? _emailController.text.trim().toLowerCase();
-    if (email.isEmpty) {
-      await _showAlert('Email is required');
-      return;
-    }
-
-    final token = (_otpKey.currentState?.text ?? _otpValue).trim();
-    if (token.length != SupabaseConfig.otpLength) {
-      await _showAlert('Please enter the ${SupabaseConfig.otpLength}-digit OTP');
-      return;
-    }
-
-    setState(() => _isLoading = true);
+  Future<void> _finishSignIn({
+    required SkyTrailsUser authUser,
+    required Session session,
+    required String email,
+  }) async {
+    SkyTrailsUser? serverProfile;
     try {
-      final result = await AuthService.instance.verifyOtp(
-        email: email,
-        token: token,
-      );
+      serverProfile = await UserSyncService.instance.fetchUser(authUser.userId);
+    } catch (_) {}
 
-      SkyTrailsUser? serverProfile;
-      try {
-        serverProfile = await UserSyncService.instance.fetchUser(result.user.userId);
-      } catch (_) {}
+    final cachedUser = UserSession.instance.currentUser;
+    final sameUser = cachedUser?.userId == authUser.userId;
 
-      final cachedUser = UserSession.instance.currentUser;
-      final displayName = (cachedUser != null && cachedUser.email == email)
-          ? cachedUser.name
-          : (serverProfile?.name.trim().isNotEmpty == true
-              ? serverProfile!.name
-              : result.user.name);
+    final resolvedName = _firstNonEmpty([
+          serverProfile?.name,
+          authUser.name,
+          sameUser ? cachedUser?.name : null,
+        ]) ??
+        _fallbackName(authUser.email.isEmpty ? email : authUser.email);
 
-      final resolvedUser = SkyTrailsUser(
-        userId: result.user.userId,
-        name: displayName,
-        gender: serverProfile?.gender ?? result.user.gender,
-        email: result.user.email,
-        profilePhoto: serverProfile?.profilePhoto ?? result.user.profilePhoto,
-      );
+    final resolvedPhoto = _firstValidPhoto([
+          serverProfile?.profilePhoto,
+          authUser.profilePhoto,
+          sameUser ? cachedUser?.profilePhoto : null,
+        ]) ??
+        'defaultProfile';
 
-      await UserSession.instance.saveAuthenticatedUser(
-        resolvedUser,
-        session: result.session,
-        isNewSignUp: false,
-      );
+    final resolvedUser = SkyTrailsUser(
+      userId: authUser.userId,
+      name: resolvedName,
+      gender: serverProfile?.gender ??
+          authUser.gender,
+      email: authUser.email.isEmpty ? email : authUser.email,
+      profilePhoto: resolvedPhoto,
+    );
 
-      if (mounted) widget.onAuthenticated();
-    } catch (e) {
-      await _showAlert(_mapLoginError(e));
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+    await UserSession.instance.saveAuthenticatedUser(
+      resolvedUser,
+      session: session,
+      isNewSignUp: false,
+    );
+
+    if (mounted) widget.onAuthenticated();
+  }
+
+  void _openForgotPassword() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => ForgotPasswordScreen(
+          prefilledEmail: _emailController.text.trim(),
+          onPasswordResetSuccess: (email, user, session) {
+            _finishSignIn(authUser: user, session: session, email: email);
+          },
+        ),
+      ),
+    );
+  }
+
+  static String? _firstNonEmpty(List<String?> values) {
+    for (final v in values) {
+      final trimmed = v?.trim();
+      if (trimmed != null && trimmed.isNotEmpty) return trimmed;
     }
+    return null;
+  }
+
+  static String? _firstValidPhoto(List<String?> values) {
+    for (final v in values) {
+      final trimmed = v?.trim();
+      if (trimmed != null &&
+          trimmed.isNotEmpty &&
+          trimmed != 'defaultProfile') {
+        return trimmed;
+      }
+    }
+    return null;
+  }
+
+  static String _fallbackName(String email) {
+    final prefix = email.split('@').first;
+    return prefix.isEmpty ? 'User' : prefix;
   }
 
   @override
   Widget build(BuildContext context) {
-    final resendLabel = _resendSecondsRemaining > 0
-        ? "Didn't get OTP? Check spam • Resend in ${_resendSecondsRemaining}s"
-        : "Didn't get OTP? Check spam • Resend OTP";
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextField(
           controller: _emailController,
-          enabled: !_isOtpRequired && !_isLoading,
+          enabled: !_isLoading,
           keyboardType: TextInputType.emailAddress,
           autocorrect: false,
-          textInputAction: TextInputAction.done,
+          textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
             hintText: 'Email',
           ),
         ),
-        if (_isOtpRequired) ...[
-          const SizedBox(height: 16),
-          OtpInputField(
-            key: _otpKey,
-            digitCount: SupabaseConfig.otpLength,
-            onChanged: (val) => _otpValue = val,
+        const SizedBox(height: 16),
+        TextField(
+          controller: _passwordController,
+          enabled: !_isLoading,
+          obscureText: true,
+          autocorrect: false,
+          textInputAction: TextInputAction.go,
+          onSubmitted: (_) => _isLoading ? null : _signInWithPassword(),
+          decoration: const InputDecoration(
+            hintText: 'Password',
           ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: (_resendSecondsRemaining == 0 && !_isLoading) ? _sendOtp : null,
-              child: Text(
-                resendLabel,
-                style: const TextStyle(fontSize: 12),
-              ),
+        ),
+        const SizedBox(height: 6),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: _isLoading ? null : _openForgotPassword,
+            child: const Text(
+              'Forgot Password?',
+              style: TextStyle(fontSize: 13),
             ),
           ),
-        ],
-        const SizedBox(height: 20),
+        ),
+        const SizedBox(height: 10),
         SizedBox(
           height: 46,
           child: FilledButton(
-            onPressed: _isLoading
-                ? null
-                : (_isOtpRequired ? _verifyOtp : _sendOtp),
+            onPressed: _isLoading ? null : _signInWithPassword,
             style: FilledButton.styleFrom(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -230,11 +215,14 @@ class _LoginViewState extends State<LoginView> {
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
-                : Text(
-                    _isOtpRequired ? 'Verify OTP' : 'Send OTP',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                : const Text(
+                    'Sign In',
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
           ),
         ),

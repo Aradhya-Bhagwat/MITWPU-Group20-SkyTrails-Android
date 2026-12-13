@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../features/auth/services/user_session.dart';
+import '../config/supabase_config.dart';
 import '../services/image_service.dart';
 
 /// Resolves and renders a bird image from Supabase Storage (`bird` bucket) or direct URL,
@@ -107,11 +109,18 @@ class _BirdNetworkImageState extends State<BirdNetworkImage> {
       return widget.fallback;
     }
 
+    final normalizedUrl = SupabaseConfig.normalizeAuthenticatedStorageUrl(url);
+    final headers = SupabaseConfig.authenticatedStorageHeaders(
+      normalizedUrl,
+      accessToken: UserSession.instance.currentAccessTokenSync,
+    );
+
     return Image.network(
-      url,
+      normalizedUrl,
       width: widget.width,
       height: widget.height,
       fit: widget.fit,
+      headers: headers,
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) return child;
         return _defaultLoading(context);

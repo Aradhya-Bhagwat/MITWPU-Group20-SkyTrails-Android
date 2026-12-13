@@ -3,6 +3,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/services/platform_actions_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/profile_avatar.dart';
+import '../../auth/services/auth_service.dart';
 import '../../auth/services/user_session.dart';
 import '../../auth/services/user_sync_service.dart';
 import 'edit_profile_screen.dart';
@@ -70,13 +72,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await UserSession.instance.saveUser(locallyUpdated);
 
       try {
-        final publicUrl = await UserSyncService.instance.uploadProfilePhoto(
+        final authenticatedUrl =
+            await UserSyncService.instance.uploadProfilePhoto(
           userId: user.userId,
           file: File(picked.path),
         );
-        final remoteUpdated = locallyUpdated.copyWith(profilePhoto: publicUrl);
+        final remoteUpdated =
+            locallyUpdated.copyWith(profilePhoto: authenticatedUrl);
         await UserSession.instance.saveUser(remoteUpdated);
         await UserSyncService.instance.upsertUser(remoteUpdated);
+        await AuthService.instance
+            .updateUserProfilePhotoMetadata(authenticatedUrl);
       } catch (_) {}
     } catch (_) {
       if (!mounted) return;
@@ -156,40 +162,6 @@ Let's explore birdwatching together! 🕊️🔭''';
     }
   }
 
-  Widget _buildAvatar(String photo) {
-    if (photo.startsWith('http://') || photo.startsWith('https://')) {
-      return Image.network(
-        photo,
-        width: 120,
-        height: 120,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Image.asset(
-          'assets/images/default_profile.png',
-          width: 120,
-          height: 120,
-          fit: BoxFit.cover,
-        ),
-      );
-    }
-    if (photo.contains('/') || photo.contains('\\')) {
-      final file = File(photo);
-      if (file.existsSync()) {
-        return Image.file(
-          file,
-          width: 120,
-          height: 120,
-          fit: BoxFit.cover,
-        );
-      }
-    }
-    return Image.asset(
-      'assets/images/default_profile.png',
-      width: 120,
-      height: 120,
-      fit: BoxFit.cover,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -223,7 +195,10 @@ Let's explore birdwatching together! 🕊️🔭''';
                         GestureDetector(
                           onTap: _pickProfilePhoto,
                           child: ClipOval(
-                            child: _buildAvatar(user.profilePhoto),
+                            child: ProfileAvatar(
+                              photo: user.profilePhoto,
+                              size: 120,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),

@@ -138,4 +138,11 @@ class DeviceSessionService {
       debugPrint('DeviceSessionService.revokeCurrentSession error: $e');
     }
   }
+
+  Future<void> clearLocalSessionReference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_sessionRowIdKey);
+    } catch (_) {}
+  }
 }

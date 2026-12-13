@@ -43,6 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   HomeScreenData? _data;
   bool _isLoading = true;
+  bool _isFetchingData = false;
+  bool _pendingRefreshRequested = false;
   int _currentNewsPage = 0;
   Set<String> _favoriteBirdNames = {};
 
@@ -85,21 +87,36 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadData({required bool forceRefresh}) async {
+    if (_isFetchingData) {
+      if (forceRefresh) {
+        _pendingRefreshRequested = true;
+      }
+      return;
+    }
+    _isFetchingData = true;
     if (mounted && _data == null) {
       setState(() => _isLoading = true);
     }
-    final loc = LocationService.instance;
-    final result = await HomeRepository.instance.getHomeScreenData(
-      lat: loc.lat,
-      lon: loc.lon,
-      locationName: loc.locationName,
-      forceRefresh: forceRefresh,
-    );
-    if (mounted) {
-      setState(() {
-        _data = result;
-        _isLoading = false;
-      });
+    try {
+      final loc = LocationService.instance;
+      final result = await HomeRepository.instance.getHomeScreenData(
+        lat: loc.lat,
+        lon: loc.lon,
+        locationName: loc.locationName,
+        forceRefresh: forceRefresh,
+      );
+      if (mounted) {
+        setState(() {
+          _data = result;
+          _isLoading = false;
+        });
+      }
+    } finally {
+      _isFetchingData = false;
+      if (_pendingRefreshRequested && mounted) {
+        _pendingRefreshRequested = false;
+        _loadData(forceRefresh: true);
+      }
     }
   }
 

@@ -223,14 +223,18 @@ class WatchlistSyncService {
       final file = File(localFilePath);
       String? storageUrl = photo.storageUrl;
       if (await file.exists()) {
-        final storagePath = '$userId/${photo.imagePath}';
+        final normalizedUserId = userId.toLowerCase();
+        final storagePath = '$normalizedUserId/${photo.imagePath}';
         await _client.storage.from('photos').upload(
               storagePath,
               file,
               fileOptions: const FileOptions(upsert: true),
             );
-        storageUrl =
-            '${SupabaseConfig.projectUrl}/storage/v1/object/public/photos/$storagePath';
+        storageUrl = SupabaseConfig.storageObjectUrl(
+          bucket: 'photos',
+          path: storagePath,
+          authenticated: true,
+        );
       }
 
       final updated = ObservedBirdPhotoModel(

@@ -1,11 +1,13 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/services/platform_actions_service.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/in_app_browser_screen.dart';
 import '../../auth/screens/terms_screen.dart';
 import '../../auth/services/user_session.dart';
-import '../../auth/services/user_sync_service.dart';
 import '../../identification/services/identification_manager.dart';
 import '../../watchlist/services/watchlist_repository.dart';
 
@@ -19,9 +21,8 @@ class ProfileSettingsScreen extends StatefulWidget {
 
 class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   static const String _privacyUrl =
-      'https://aradhya-bhagwat.github.io/MITWPU-Group20-SkyTrails/privacy.html';
+      'https://mitwpu-group20-sky-trails.vercel.app/privacy';
 
-  String _selectedVisibility = 'Public';
   String _selectedColorMode = ThemeService.instance.colorMode;
   bool _isBusy = false;
 
@@ -32,10 +33,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   Future<void> _loadStored() async {
-    final vis = await ThemeService.instance.getProfileVisibility();
     if (mounted) {
       setState(() {
-        _selectedVisibility = vis;
         _selectedColorMode = ThemeService.instance.colorMode;
       });
     }
@@ -189,14 +188,18 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
   Future<void> _deleteAccount() async {
     final userId = UserSession.instance.currentUser?.userId;
-    if (userId == null) {
-      await _showMessage('Error', 'User ID not found.');
+    final accessToken = await UserSession.instance.getAccessToken();
+    if (userId == null || accessToken == null || accessToken.isEmpty) {
+      await _showMessage(
+        'Session Required',
+        'Please sign in again before deleting your account.',
+      );
       return;
     }
 
     setState(() => _isBusy = true);
     try {
-      await UserSyncService.instance.deleteUser(userId);
+      await _invokeDeleteAccountEdgeFunction(accessToken);
       try {
         await IdentificationManager.instance.deleteAllHistory();
       } catch (_) {}
@@ -204,19 +207,52 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         await WatchlistRepository.instance.clearAllPersonalWatchlists();
       } catch (_) {}
 
-      await UserSession.instance.logout();
+      await UserSession.instance.completeLocalDeletionCleanup();
       if (mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     } catch (e) {
-      await _showMessage('Error', 'Failed to delete account: $e');
+      await _showMessage(
+        'Account Deletion Failed',
+        e.toString().replaceFirst('Exception: ', ''),
+      );
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }
   }
 
+  Future<void> _invokeDeleteAccountEdgeFunction(String accessToken) async {
+    final uri = Uri.parse('${SupabaseConfig.projectUrl}/functions/v1/delete-account');
+    final response = await http
+        .post(
+          uri,
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SupabaseConfig.anonKey,
+            'Authorization': 'Bearer $accessToken',
+          },
+          body: '{}',
+        )
+        .timeout(const Duration(seconds: 30));
+
+    Map<String, dynamic> json = {};
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) json = decoded;
+    } catch (_) {}
+
+    final successFlag = json['success'] == true;
+    if (response.statusCode < 200 ||
+        response.statusCode > 299 ||
+        !successFlag) {
+      final serverMsg = (json['error'] as String?) ??
+          (json['message'] as String?) ??
+          'Server returned status ${response.statusCode}. Please try again.';
+      throw Exception(serverMsg);
+    }
+  }
+
   Future<void> _saveSettings() async {
-    await ThemeService.instance.setProfileVisibility(_selectedVisibility);
     await ThemeService.instance.setColorMode(_selectedColorMode);
     if (mounted) {
       Navigator.of(context).pop();
@@ -239,18 +275,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
                     children: [
-                      _SelectionRow(
-                        title: 'Profile',
-                        value: _selectedVisibility,
-                        backgroundColor: rowBg,
-                        onTap: () => _pickSingleChoice(
-                          title: 'Profile',
-                          options: ThemeService.visibilityOptions,
-                          currentValue: _selectedVisibility,
-                          onSelected: (v) => setState(() => _selectedVisibility = v),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
                       _SelectionRow(
                         title: 'Color Mode',
                         value: _selectedColorMode,
