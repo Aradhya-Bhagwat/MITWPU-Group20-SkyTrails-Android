@@ -236,7 +236,7 @@ class IdentificationSyncService {
         try {
           final remoteBirds = await _client
               .from('birds')
-              .select('bird_id,common_name,scientific_name,image_url,species_code,shape_id,size_category')
+              .select('*')
               .inFilter('bird_id', neededBirdIds.toList());
           for (final b in List<Map<String, dynamic>>.from(remoteBirds)) {
             final model = BirdModel.fromMap(b);
@@ -318,9 +318,9 @@ class IdentificationSyncService {
           ));
         }
 
-        final winningBird = resBirdId != null
-            ? birdById[resBirdId.toLowerCase()]
-            : (candidates.isNotEmpty ? candidates.first.bird : null);
+        final winningBird =
+            (resBirdId != null ? birdById[resBirdId.toLowerCase()] : null) ??
+                (candidates.isNotEmpty ? candidates.first.bird : null);
         if (status != 'completed' && winningBird == null) continue;
 
         final obsDate = DateTime.tryParse(

@@ -95,7 +95,9 @@ class _MigrationGameScreenState extends State<MigrationGameScreen>
     final minY = 140.0;
     final maxY = math.max(minY + 40.0, height - 150.0);
     final y = minY + _rng.nextDouble() * (maxY - minY);
-    final durationMs = 2000 + _rng.nextInt(2000);
+    final isFastBird = _rng.nextDouble() < 0.35;
+    final durationMs =
+        isFastBird ? 1100 + _rng.nextInt(700) : 1800 + _rng.nextInt(1700);
 
     final flyController = AnimationController(
       vsync: this,

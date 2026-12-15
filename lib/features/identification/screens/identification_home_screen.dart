@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/account_sheet.dart';
+import '../../auth/services/user_session.dart';
 import '../../navigation/widgets/liquid_glass_nav_bar.dart';
 import '../models/identification_models.dart';
 import '../services/identification_manager.dart';
@@ -33,13 +34,21 @@ class _IdentificationHomeScreenState extends State<IdentificationHomeScreen> {
   void initState() {
     super.initState();
     IdentificationManager.instance.addListener(_onManagerUpdate);
+    UserSession.instance.addListener(_onAuthChanged);
     _init();
   }
 
   @override
   void dispose() {
     IdentificationManager.instance.removeListener(_onManagerUpdate);
+    UserSession.instance.removeListener(_onAuthChanged);
     super.dispose();
+  }
+
+  void _onAuthChanged() {
+    if (UserSession.instance.isAuthenticated) {
+      IdentificationManager.instance.syncWithServer();
+    }
   }
 
   void _onManagerUpdate() {

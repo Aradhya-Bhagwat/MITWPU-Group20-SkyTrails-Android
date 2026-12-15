@@ -358,61 +358,6 @@ class _WatchlistHomeScreenState extends State<WatchlistHomeScreen> {
                       ),
               ),
 
-              // Section 2: Shared Watchlists
-              SliverToBoxAdapter(
-                child: _WatchlistSectionHeader(
-                  title: 'Shared Watchlists',
-                  onPlusTap: () => _openCreateWatchlist(type: WatchlistType.shared),
-                  onChevronTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const CustomWatchlistsGridScreen(
-                          type: WatchlistType.shared,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              if (data != null && data.shared.isNotEmpty)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  sliver: SliverList.separated(
-                    itemCount: data.shared.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (_, index) {
-                      final dto = data.shared[index];
-                      return SizedBox(
-                        height: 140,
-                        child: CustomWatchlistCard(
-                          summary: dto,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => SmartWatchlistScreen(
-                                  mode: SmartWatchlistPresentationMode.shared,
-                                  title: dto.title,
-                                  watchlistId: dto.id,
-                                ),
-                              ),
-                            );
-                          },
-                          onLongPress: () => _showLongPressOptions(dto),
-                        ),
-                      );
-                    },
-                  ),
-                )
-              else
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-                    child: Text(
-                      'No shared watchlists yet.',
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ),
-                ),
               SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
             ],
           ],
