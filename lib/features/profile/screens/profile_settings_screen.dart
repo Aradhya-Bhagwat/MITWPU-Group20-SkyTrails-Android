@@ -1,8 +1,6 @@
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
-
 import '../../../core/config/supabase_config.dart';
 import '../../../core/services/platform_actions_service.dart';
 import '../../../core/services/theme_service.dart';
@@ -55,10 +53,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              title: Text(
-                title,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
+              title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
             ...options.map(
               (opt) => ListTile(
@@ -141,13 +136,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   Future<void> _clearAllWatchlists() async {
     setState(() => _isBusy = true);
     try {
-      final count = await WatchlistRepository.instance
-          .clearAllPersonalWatchlists();
+      final count = await WatchlistRepository.instance.clearAllPersonalWatchlists();
       if (count == 0) {
-        await _showMessage(
-          'Nothing to Clear',
-          'No personal watchlists were found.',
-        );
+        await _showMessage('Nothing to Clear', 'No personal watchlists were found.');
       } else {
         await _showMessage(
           'Watchlists Cleared',
@@ -164,13 +155,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   Future<void> _deleteAllWatchlists() async {
     setState(() => _isBusy = true);
     try {
-      final count = await WatchlistRepository.instance
-          .deleteAllCustomWatchlists();
+      final count = await WatchlistRepository.instance.deleteAllCustomWatchlists();
       if (count == 0) {
-        await _showMessage(
-          'Nothing to Delete',
-          'No custom watchlists were found.',
-        );
+        await _showMessage('Nothing to Delete', 'No custom watchlists were found.');
       } else {
         await _showMessage(
           'Watchlists Deleted',
@@ -235,9 +222,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   Future<void> _invokeDeleteAccountEdgeFunction(String accessToken) async {
-    final uri = Uri.parse(
-      '${SupabaseConfig.projectUrl}/functions/v1/delete-account',
-    );
+    final uri = Uri.parse('${SupabaseConfig.projectUrl}/functions/v1/delete-account');
     final response = await http
         .post(
           uri,
@@ -260,8 +245,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     if (response.statusCode < 200 ||
         response.statusCode > 299 ||
         !successFlag) {
-      final serverMsg =
-          (json['error'] as String?) ??
+      final serverMsg = (json['error'] as String?) ??
           (json['message'] as String?) ??
           'Server returned status ${response.statusCode}. Please try again.';
       throw Exception(serverMsg);
@@ -299,8 +283,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                           title: 'Color Mode',
                           options: ThemeService.colorModeOptions,
                           currentValue: _selectedColorMode,
-                          onSelected: (v) =>
-                              setState(() => _selectedColorMode = v),
+                          onSelected: (v) => setState(() => _selectedColorMode = v),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -345,7 +328,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         backgroundColor: rowBg,
                         onTap: () => _confirmDestructive(
                           title: 'Clear All Watchlists',
-                          message: 'Remove all observed and to-observe entries from your watchlists. The watchlists themselves will stay.',
+                          message:
+                              'This is a destructive operation. All observed and to-observe entries will be permanently removed from your watchlists, though the watchlists themselves will stay. This action cannot be undone. Do you wish to clear them?',
                           actionTitle: 'Clear Entries',
                           onConfirm: _clearAllWatchlists,
                         ),
@@ -356,7 +340,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         backgroundColor: rowBg,
                         onTap: () => _confirmDestructive(
                           title: 'Delete All Watchlists',
-                          message: 'Delete your custom watchlists completely. This does not remove shared watchlists.',
+                          message:
+                              'This is a destructive operation. All of your custom watchlists and their entries will be permanently deleted. This action cannot be undone. Do you wish to delete them?',
                           actionTitle: 'Delete Watchlists',
                           onConfirm: _deleteAllWatchlists,
                         ),
@@ -367,7 +352,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         backgroundColor: rowBg,
                         onTap: () => _confirmDestructive(
                           title: 'Delete Identification History',
-                          message: 'This is a destructive operation. Do you wish to delete your full identification history? This action cannot be undone.',
+                          message:
+                              'This is a destructive operation. Your full identification history will be permanently deleted. This action cannot be undone. Do you wish to delete it?',
                           actionTitle: 'Delete History',
                           onConfirm: _deleteIdentificationHistory,
                         ),
@@ -378,7 +364,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         backgroundColor: rowBg,
                         onTap: () => _confirmDestructive(
                           title: 'Delete Account',
-                          message: 'This will permanently delete your account and all associated data. This action cannot be undone.',
+                          message:
+                              'This is a destructive operation. Your account and all associated data will be permanently deleted. This action cannot be undone. Do you wish to delete your account?',
                           actionTitle: 'Delete Account',
                           onConfirm: _deleteAccount,
                         ),
@@ -455,10 +442,17 @@ class _SelectionRow extends StatelessWidget {
             const Spacer(),
             Text(
               value,
-              style: const TextStyle(fontSize: 16, color: AppTheme.systemBlue),
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppTheme.systemBlue,
+              ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.unfold_more, size: 18, color: AppTheme.systemBlue),
+            const Icon(
+              Icons.unfold_more,
+              size: 18,
+              color: AppTheme.systemBlue,
+            ),
           ],
         ),
       ),
@@ -543,7 +537,11 @@ class _ResetRow extends StatelessWidget {
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right, size: 20, color: Colors.red),
+            const Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: Colors.red,
+            ),
           ],
         ),
       ),
