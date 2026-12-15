@@ -545,6 +545,7 @@ class IdentificationManager extends ChangeNotifier {
     if (userId != null) {
       await IdentificationSyncService.instance.deleteAllHistory(userId);
     }
+    currentSession = null;
     historySessions.clear();
     await _persistHistory();
     notifyListeners();

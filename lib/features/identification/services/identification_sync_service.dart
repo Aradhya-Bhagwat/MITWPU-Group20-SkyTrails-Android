@@ -131,11 +131,15 @@ class IdentificationSyncService {
           .delete()
           .inFilter('identification_result_id', resultIds);
     }
+    await _client
+        .from('identification_results')
+        .delete()
+        .eq('owner_id', userId);
 
     await _client
         .from('identification_sessions')
         .delete()
-        .inFilter('identification_session_id', sessionIds);
+        .eq('user_id', userId);
   }
 
   Future<List<Map<String, dynamic>>> pullSessions(String userId) async {
@@ -321,6 +325,7 @@ class IdentificationSyncService {
         final winningBird =
             (resBirdId != null ? birdById[resBirdId.toLowerCase()] : null) ??
                 (candidates.isNotEmpty ? candidates.first.bird : null);
+        if (winningBird == null && candidates.isEmpty) continue;
         if (status != 'completed' && winningBird == null) continue;
 
         final obsDate = DateTime.tryParse(
