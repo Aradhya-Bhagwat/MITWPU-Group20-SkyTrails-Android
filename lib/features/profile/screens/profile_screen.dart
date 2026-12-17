@@ -117,7 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 SkyTrails helps you track and predict bird migrations, discover rare sightings, and explore the wonders of the avian world. 🌍✨
 
 Check it out and join the community here:
-https://skytrails.app/download
+https://skytrails-chi.vercel.app/
 
 Let's explore birdwatching together! 🕊️🔭''';
 

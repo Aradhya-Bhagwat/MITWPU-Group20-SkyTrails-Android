@@ -21,7 +21,7 @@ class ProfileSettingsScreen extends StatefulWidget {
 
 class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   static const String _privacyUrl =
-      'https://mitwpu-group20-sky-trails.vercel.app/privacy';
+      'https://skytrails-chi.vercel.app/privacy';
 
   String _selectedColorMode = ThemeService.instance.colorMode;
   bool _isBusy = false;
