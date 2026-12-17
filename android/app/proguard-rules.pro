@@ -19,6 +19,11 @@
     @android.webkit.JavascriptInterface <methods>;
 }
 
+# Flutter Play Store deferred components (not used)
+-dontwarn com.google.android.play.core.splitcompat.SplitCompatApplication
+-dontwarn com.google.android.play.core.splitinstall.**
+-dontwarn com.google.android.play.core.tasks.**
+
 # Preserve line numbers for stack traces if symbolicated
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
