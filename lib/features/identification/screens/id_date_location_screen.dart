@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/widgets/location_picker_sheet.dart';
+import '../../../core/widgets/permission_dialog_helper.dart';
 import '../models/identification_models.dart';
 import '../services/identification_manager.dart';
 import '../widgets/id_flow_chrome.dart';
@@ -137,8 +138,10 @@ class _IdDateLocationScreenState extends State<IdDateLocationScreen> {
                           ),
                           title: const Text('Use Current Location'),
                           onTap: () async {
-                            await LocationService.instance.refreshGpsLocation();
-                            if (mounted) {
+                            final status = await LocationService.instance
+                                .refreshGpsLocation();
+                            if (!context.mounted) return;
+                            if (status == LocationPermissionStatus.granted) {
                               setState(
                                 () => _locationName =
                                     LocationService.instance.locationName,
@@ -147,6 +150,11 @@ class _IdDateLocationScreenState extends State<IdDateLocationScreen> {
                                   .updateLocationCoordinates(
                                 LocationService.instance.lat,
                                 LocationService.instance.lon,
+                              );
+                            } else {
+                              await showLocationPermissionGuidance(
+                                context,
+                                status,
                               );
                             }
                           },

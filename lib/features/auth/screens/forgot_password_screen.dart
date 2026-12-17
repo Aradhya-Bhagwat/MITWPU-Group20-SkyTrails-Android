@@ -106,32 +106,32 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final exists = await AuthService.instance.userExists(email);
-      if (!exists) {
+      await AuthService.instance.sendOtp(email: email, createUser: false);
+    } catch (e) {
+      final msg = e.toString().toLowerCase();
+      // Do not reveal whether an email is registered (prevent account enumeration).
+      final isUserMissing = msg.contains('signups not allowed') ||
+          msg.contains('user not found') ||
+          msg.contains('not found');
+      if (!isUserMissing) {
         await _showAlert(
-          'Account Not Found',
-          'No SkyTrails account was found for $email.',
+          'Could Not Send OTP',
+          'Unable to process your request right now. Please try again shortly.',
         );
+        if (mounted) setState(() => _isLoading = false);
         return;
       }
-
-      await AuthService.instance.sendOtp(email: email, createUser: false);
-      if (!mounted) return;
-      setState(() {
-        _verifiedEmail = email;
-        _step = _ResetStep.verifyOtp;
-        _otpValue = '';
-      });
-      _otpKey.currentState?.clear();
-      _startResendCooldown();
-    } catch (e) {
-      await _showAlert(
-        'Could Not Send OTP',
-        e.toString().replaceFirst('Exception: ', ''),
-      );
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
     }
+
+    if (!mounted) return;
+    setState(() {
+      _verifiedEmail = email;
+      _step = _ResetStep.verifyOtp;
+      _otpValue = '';
+      _isLoading = false;
+    });
+    _otpKey.currentState?.clear();
+    _startResendCooldown();
   }
 
   Future<void> _verifyResetOtp() async {
@@ -170,10 +170,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final newPassword = _newPasswordController.text;
     final confirmPassword = _confirmPasswordController.text;
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       await _showAlert(
         'Weak Password',
-        'Password must be at least 6 characters long.',
+        'Password must be at least 8 characters long.',
       );
       return;
     }
@@ -246,7 +246,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       case _ResetStep.verifyOtp:
         titleText = 'Enter verification code';
         subtitleText =
-            'Enter the ${SupabaseConfig.otpLength}-digit OTP sent to $_verifiedEmail.';
+            'If an account exists for $_verifiedEmail, enter the ${SupabaseConfig.otpLength}-digit OTP sent to your inbox.';
         buttonText = 'Verify OTP';
         onPrimary = _verifyResetOtp;
       case _ResetStep.setNewPassword:
@@ -327,7 +327,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   obscureText: true,
                   autocorrect: false,
                   decoration: const InputDecoration(
-                    hintText: 'New Password (min 6 characters)',
+                    hintText: 'New Password (min 8 characters)',
                   ),
                 ),
                 const SizedBox(height: 14),

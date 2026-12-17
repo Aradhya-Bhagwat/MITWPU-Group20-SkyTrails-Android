@@ -1,8 +1,18 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+enum LocationPermissionStatus {
+  granted,
+  serviceDisabled,
+  denied,
+  deniedForever,
+  failed,
+}
 
 class SavedLocation {
   final String name;
@@ -49,12 +59,14 @@ class LocationService extends ChangeNotifier {
   String _locationName = defaultCity;
   bool _isManualOverride = false;
   List<SavedLocation> _savedAddresses = [];
+  LocationPermissionStatus _lastStatus = LocationPermissionStatus.granted;
 
   double get lat => _lat;
   double get lon => _lon;
   String get locationName => _locationName;
   bool get isManualOverride => _isManualOverride;
   List<SavedLocation> get savedAddresses => List.unmodifiable(_savedAddresses);
+  LocationPermissionStatus get lastStatus => _lastStatus;
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
@@ -76,22 +88,32 @@ class LocationService extends ChangeNotifier {
     }
 
     if (!_isManualOverride) {
-      await refreshGpsLocation();
+      // Refresh in background so app startup never blocks on GPS or permission prompts.
+      unawaited(refreshGpsLocation());
     }
   }
 
-  Future<void> refreshGpsLocation() async {
+  Future<LocationPermissionStatus> refreshGpsLocation({
+    bool requestPermission = true,
+  }) async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
+      if (!serviceEnabled) {
+        _lastStatus = LocationPermissionStatus.serviceDisabled;
+        return _lastStatus;
+      }
 
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied && requestPermission) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return;
+      if (permission == LocationPermission.denied) {
+        _lastStatus = LocationPermissionStatus.denied;
+        return _lastStatus;
+      }
+      if (permission == LocationPermission.deniedForever) {
+        _lastStatus = LocationPermissionStatus.deniedForever;
+        return _lastStatus;
       }
 
       final pos = await Geolocator.getCurrentPosition(
@@ -107,8 +129,31 @@ class LocationService extends ChangeNotifier {
         name: city ?? _locationName,
         isManual: false,
       );
+      _lastStatus = LocationPermissionStatus.granted;
+      return _lastStatus;
+    } on LocationServiceDisabledException {
+      _lastStatus = LocationPermissionStatus.serviceDisabled;
+      return _lastStatus;
+    } on PermissionDeniedException {
+      _lastStatus = LocationPermissionStatus.denied;
+      return _lastStatus;
+    } on MissingPluginException {
+      _lastStatus = LocationPermissionStatus.failed;
+      return _lastStatus;
     } catch (e) {
-      debugPrint('LocationService.refreshGpsLocation fallback: $e');
+      if (kDebugMode) {
+        debugPrint('LocationService.refreshGpsLocation fallback: $e');
+      }
+      _lastStatus = LocationPermissionStatus.failed;
+      return _lastStatus;
+    }
+  }
+
+  Future<bool> openLocationSettings() async {
+    try {
+      return await Geolocator.openLocationSettings();
+    } catch (_) {
+      return false;
     }
   }
 

@@ -4,6 +4,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/device_session_service.dart';
+import '../../home/services/home_repository.dart';
+import '../../identification/services/identification_manager.dart';
+import '../../watchlist/services/watchlist_repository.dart';
 import '../models/user_model.dart';
 import 'auth_service.dart';
 import 'user_sync_service.dart';
@@ -20,7 +23,9 @@ class UserSession extends ChangeNotifier {
   static const String _isNewSignUpKey = 'isNewSignUp';
   static const String _hasCompletedOnboardingKey = 'hasCompletedOnboarding';
 
-  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
 
   SkyTrailsUser? _currentUser;
   bool _testBypassAuthCheck = false;
@@ -60,8 +65,25 @@ class UserSession extends ChangeNotifier {
   }
 
   Future<void> init() async {
+    String? raw;
+    try {
+      raw = await _secureStorage.read(key: _userKey);
+    } catch (_) {}
+
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_userKey);
+    if (raw == null || raw.isEmpty) {
+      final legacyRaw = prefs.getString(_userKey);
+      if (legacyRaw != null && legacyRaw.isNotEmpty) {
+        raw = legacyRaw;
+        try {
+          await _secureStorage.write(key: _userKey, value: legacyRaw);
+          await prefs.remove(_userKey);
+        } catch (_) {}
+      }
+    } else if (prefs.containsKey(_userKey)) {
+      await prefs.remove(_userKey);
+    }
+
     if (raw != null && raw.isNotEmpty) {
       try {
         _currentUser = SkyTrailsUser.fromJson(
@@ -114,8 +136,16 @@ class UserSession extends ChangeNotifier {
 
   Future<void> saveUser(SkyTrailsUser user) async {
     _currentUser = user;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_userKey, jsonEncode(user.toJson()));
+    final encoded = jsonEncode(user.toJson());
+    try {
+      await _secureStorage.write(key: _userKey, value: encoded);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_userKey);
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('SecureStorage user write fallback: $e');
+      }
+    }
     notifyListeners();
   }
 
@@ -138,7 +168,9 @@ class UserSession extends ChangeNotifier {
     try {
       await UserSyncService.instance.upsertUser(user);
     } catch (e) {
-      debugPrint('UserSession upsertUser error: $e');
+      if (kDebugMode) {
+        debugPrint('UserSession upsertUser error: $e');
+      }
     }
 
     final allowed =
@@ -189,7 +221,9 @@ class UserSession extends ChangeNotifier {
         );
       }
     } catch (e) {
-      debugPrint('SecureStorage write error: $e');
+      if (kDebugMode) {
+        debugPrint('SecureStorage write error: $e');
+      }
     }
   }
 
@@ -198,7 +232,9 @@ class UserSession extends ChangeNotifier {
     try {
       await AuthService.instance.signOut();
     } catch (e) {
-      debugPrint('AuthService.signOut error: $e');
+      if (kDebugMode) {
+        debugPrint('AuthService.signOut error: $e');
+      }
     }
 
     await _clearLocalCredentials();
@@ -222,10 +258,19 @@ class UserSession extends ChangeNotifier {
     try {
       await _secureStorage.delete(key: _accessTokenKey);
       await _secureStorage.delete(key: _refreshTokenKey);
+      await _secureStorage.delete(key: _userKey);
     } catch (_) {}
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_userKey);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_userKey);
+      await prefs.remove(_isNewSignUpKey);
+      await prefs.remove(_hasCompletedOnboardingKey);
+    } catch (_) {}
+
+    await IdentificationManager.instance.clearLocalSessionState();
+    await WatchlistRepository.instance.clearLocalUserData();
+    HomeRepository.instance.invalidateCache();
   }
 
   static String? _firstNonEmpty(List<String?> values) {

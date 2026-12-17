@@ -798,6 +798,22 @@ class WatchlistRepository extends ChangeNotifier {
     return (entries: entries, recommendations: <BirdModel>[]);
   }
 
+  /// Clears all user-owned local SQLite rows on logout or account deletion while
+  /// preserving the bundled `birds` and `bird_shapes` reference tables.
+  Future<void> clearLocalUserData() async {
+    try {
+      final db = await WatchlistDatabase.instance.database;
+      final batch = db.batch();
+      batch.delete('observed_bird_photos');
+      batch.delete('watchlist_shares');
+      batch.delete('watchlist_rules');
+      batch.delete('watchlist_entries');
+      batch.delete('watchlists');
+      await batch.commit(noResult: true);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   String _shortDate(DateTime date) {
     const months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',

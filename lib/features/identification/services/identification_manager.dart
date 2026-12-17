@@ -545,9 +545,18 @@ class IdentificationManager extends ChangeNotifier {
     if (userId != null) {
       await IdentificationSyncService.instance.deleteAllHistory(userId);
     }
-    currentSession = null;
+    await clearLocalSessionState();
+  }
+
+  /// Clears local identification history & wizard state without mutating remote records
+  /// (used on logout and post-deletion local cleanup).
+  Future<void> clearLocalSessionState() async {
+    resetFlow();
     historySessions.clear();
-    await _persistHistory();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_historyStorageKey);
+    } catch (_) {}
     notifyListeners();
   }
 

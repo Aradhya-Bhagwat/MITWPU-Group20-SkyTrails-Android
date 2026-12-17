@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../services/location_service.dart';
+import 'permission_dialog_helper.dart';
 
 /// Modal location picker matching iOS `LocationPickerViewController.swift`.
 class LocationPickerSheet extends StatefulWidget {
@@ -51,10 +52,13 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
 
   Future<void> _useCurrentLocation() async {
     setState(() => _isFetchingGps = true);
-    await LocationService.instance.refreshGpsLocation();
-    if (mounted) {
-      setState(() => _isFetchingGps = false);
+    final status = await LocationService.instance.refreshGpsLocation();
+    if (!mounted) return;
+    setState(() => _isFetchingGps = false);
+    if (status == LocationPermissionStatus.granted) {
       Navigator.of(context).pop(true);
+    } else {
+      await showLocationPermissionGuidance(context, status);
     }
   }
 

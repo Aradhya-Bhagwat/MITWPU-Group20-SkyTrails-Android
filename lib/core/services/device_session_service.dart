@@ -72,7 +72,9 @@ class DeviceSessionService {
       await _enforceDeviceLimit(userId);
       return true;
     } catch (e) {
-      debugPrint('DeviceSessionService.registerSession error: $e');
+      if (kDebugMode) {
+        debugPrint('DeviceSessionService.registerSession error: $e');
+      }
       // Do not lock out the user if the device session table is unreachable.
       return true;
     }
@@ -95,7 +97,8 @@ class DeviceSessionService {
       await _client
           .from('user_device_sessions')
           .update({'revoked_at': nowIso})
-          .eq('id', oldId);
+          .eq('id', oldId)
+          .eq('user_id', userId);
     }
   }
 
@@ -109,14 +112,19 @@ class DeviceSessionService {
           .from('user_device_sessions')
           .select('id, revoked_at')
           .eq('id', rowId)
+          .eq('user_id', userId)
           .limit(1);
 
       if (rows.isEmpty) return false;
       final isRevoked = rows.first['revoked_at'] != null;
       if (!isRevoked) {
-        await _client.from('user_device_sessions').update({
-          'last_seen_at': DateTime.now().toUtc().toIso8601String(),
-        }).eq('id', rowId);
+        await _client
+            .from('user_device_sessions')
+            .update({
+              'last_seen_at': DateTime.now().toUtc().toIso8601String(),
+            })
+            .eq('id', rowId)
+            .eq('user_id', userId);
       }
       return !isRevoked;
     } catch (_) {
@@ -135,7 +143,9 @@ class DeviceSessionService {
       }
       await prefs.remove(_sessionRowIdKey);
     } catch (e) {
-      debugPrint('DeviceSessionService.revokeCurrentSession error: $e');
+      if (kDebugMode) {
+        debugPrint('DeviceSessionService.revokeCurrentSession error: $e');
+      }
     }
   }
 

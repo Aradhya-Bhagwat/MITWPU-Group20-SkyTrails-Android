@@ -2,6 +2,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/widgets/location_picker_sheet.dart';
+import '../../../core/widgets/permission_dialog_helper.dart';
 import '../models/watchlist_models.dart';
 import '../services/watchlist_repository.dart';
 import '../widgets/watchlist_image_helper.dart';
@@ -61,10 +62,49 @@ class _ObservedDetailScreenState extends State<ObservedDetailScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    final picked = await _picker.pickImage(
-      source: ImageSource.gallery,
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text(
+                'Sighting Photo',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text('Choose source'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Camera'),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Photo Library'),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+            ),
+            ListTile(
+              title: const Text('Cancel', textAlign: TextAlign.center),
+              onTap: () => Navigator.of(ctx).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    await _pickPhotoFromSource(source);
+  }
+
+  Future<void> _pickPhotoFromSource(ImageSource source) async {
+    final picked = await pickImageSafely(
+      context: context,
+      picker: _picker,
+      source: source,
       imageQuality: 80,
       maxWidth: 1600,
+      onChooseAlternative: _pickPhotoFromSource,
     );
     if (picked != null && mounted) {
       setState(() => _localPhotoPath = picked.path);

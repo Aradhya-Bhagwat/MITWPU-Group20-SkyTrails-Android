@@ -43,6 +43,14 @@ class SupabaseConfig {
     );
   }
 
+  /// Returns `true` only for well-formed `https://` URLs with a non-empty host.
+  static bool isSafeHttpsUrl(String urlString) {
+    final uri = Uri.tryParse(urlString.trim());
+    return uri != null &&
+        uri.scheme.toLowerCase() == 'https' &&
+        uri.host.isNotEmpty;
+  }
+
   /// Returns auth headers for authenticated Supabase Storage URLs, or `null` for other URLs.
   static Map<String, String>? authenticatedStorageHeaders(
     String urlString, {
@@ -53,8 +61,7 @@ class SupabaseConfig {
     final projectUri = Uri.tryParse(projectUrl);
     if (uri == null || projectUri == null) return null;
 
-    final scheme = uri.scheme.toLowerCase();
-    if (scheme != 'https' && scheme != 'http') return null;
+    if (uri.scheme.toLowerCase() != 'https') return null;
 
     if (uri.host == projectUri.host &&
         uri.path.contains('/storage/v1/object/authenticated/')) {

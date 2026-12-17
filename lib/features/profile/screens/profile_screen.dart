@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/services/platform_actions_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/permission_dialog_helper.dart';
 import '../../../core/widgets/profile_avatar.dart';
 import '../../auth/services/auth_service.dart';
 import '../../auth/services/user_session.dart';
@@ -55,51 +56,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
     if (source == null || !mounted) return;
+    await _pickAndUploadPhoto(source);
+  }
+
+  Future<void> _pickAndUploadPhoto(ImageSource source) async {
+    final picked = await pickImageSafely(
+      context: context,
+      picker: _picker,
+      source: source,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 80,
+      onChooseAlternative: _pickAndUploadPhoto,
+    );
+    if (picked == null || !mounted) return;
+
+    final user = UserSession.instance.currentUser;
+    if (user == null) return;
+
+    final locallyUpdated = user.copyWith(profilePhoto: picked.path);
+    await UserSession.instance.saveUser(locallyUpdated);
 
     try {
-      final picked = await _picker.pickImage(
-        source: source,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 80,
+      final authenticatedUrl =
+          await UserSyncService.instance.uploadProfilePhoto(
+        userId: user.userId,
+        file: File(picked.path),
       );
-      if (picked == null || !mounted) return;
-
-      final user = UserSession.instance.currentUser;
-      if (user == null) return;
-
-      final locallyUpdated = user.copyWith(profilePhoto: picked.path);
-      await UserSession.instance.saveUser(locallyUpdated);
-
-      try {
-        final authenticatedUrl =
-            await UserSyncService.instance.uploadProfilePhoto(
-          userId: user.userId,
-          file: File(picked.path),
-        );
-        final remoteUpdated =
-            locallyUpdated.copyWith(profilePhoto: authenticatedUrl);
-        await UserSession.instance.saveUser(remoteUpdated);
-        await UserSyncService.instance.upsertUser(remoteUpdated);
-        await AuthService.instance
-            .updateUserProfilePhotoMetadata(authenticatedUrl);
-      } catch (_) {}
-    } catch (_) {
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Profile'),
-          content: const Text('Selected image source is not available.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    }
+      final remoteUpdated =
+          locallyUpdated.copyWith(profilePhoto: authenticatedUrl);
+      await UserSession.instance.saveUser(remoteUpdated);
+      await UserSyncService.instance.upsertUser(remoteUpdated);
+      await AuthService.instance
+          .updateUserProfilePhotoMetadata(authenticatedUrl);
+    } catch (_) {}
   }
 
   void _openHiddenMigrationGame() {
