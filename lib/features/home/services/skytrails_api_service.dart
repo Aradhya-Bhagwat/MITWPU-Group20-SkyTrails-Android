@@ -1,13 +1,23 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/config/supabase_config.dart';
+import '../models/home_models.dart';
+import 'dynamic_migration_path_builder.dart';
 
 /// Calls Supabase Edge Functions and PostgREST tables for Home screen predictions,
 /// matching iOS `SkyTrailsAPIService.swift`.
 class SkyTrailsApiService {
   SkyTrailsApiService._();
   static final SkyTrailsApiService instance = SkyTrailsApiService._();
+
+  http.Client _httpClient = http.Client();
+
+  @visibleForTesting
+  void configureForTesting({http.Client? httpClient}) {
+    _httpClient = httpClient ?? http.Client();
+  }
 
   Map<String, String> get _publicHeaders => {
         'Content-Type': 'application/json',
@@ -32,7 +42,7 @@ class SkyTrailsApiService {
       final uri = Uri.parse(
         '${SupabaseConfig.projectUrl}/functions/v1/fetch-weekly-trends',
       );
-      final response = await http
+      final response = await _httpClient
           .post(
             uri,
             headers: _publicHeaders,
@@ -63,7 +73,7 @@ class SkyTrailsApiService {
       final uri = Uri.parse(
         '${SupabaseConfig.projectUrl}/functions/v1/get-nearby-birds',
       );
-      final response = await http
+      final response = await _httpClient
           .post(
             uri,
             headers: _publicHeaders,
@@ -97,7 +107,7 @@ class SkyTrailsApiService {
         '${SupabaseConfig.projectUrl}/rest/v1/regional_trends'
         '?select=*&grid_id=eq.$gid&week_number=eq.$week&limit=1',
       );
-      final response = await http
+      final response = await _httpClient
           .get(uri, headers: _publicHeaders)
           .timeout(const Duration(seconds: 8));
 
@@ -128,7 +138,7 @@ class SkyTrailsApiService {
         '${SupabaseConfig.projectUrl}/rest/v1/grid_hotspots'
         '?select=*&grid_id=eq.$gid&limit=1',
       );
-      final response = await http
+      final response = await _httpClient
           .get(uri, headers: _publicHeaders)
           .timeout(const Duration(seconds: 8));
 
@@ -154,7 +164,7 @@ class SkyTrailsApiService {
       final uri = Uri.parse(
         '${SupabaseConfig.projectUrl}/rest/v1/hotspots_geo?select=*&limit=10',
       );
-      final response = await http
+      final response = await _httpClient
           .get(uri, headers: _publicHeaders)
           .timeout(const Duration(seconds: 8));
 
@@ -234,7 +244,7 @@ class SkyTrailsApiService {
       final uri = Uri.parse(
         '${SupabaseConfig.projectUrl}/functions/v1/fetch-location-predictions',
       );
-      final response = await http
+      final response = await _httpClient
           .post(
             uri,
             headers: _publicHeaders,
@@ -267,7 +277,7 @@ class SkyTrailsApiService {
       final uri = Uri.parse(
         '${SupabaseConfig.projectUrl}/functions/v1/fetch-species-range',
       );
-      final response = await http
+      final response = await _httpClient
           .post(
             uri,
             headers: _publicHeaders,
@@ -308,7 +318,7 @@ class SkyTrailsApiService {
         '?select=week_number,species_data'
         '&grid_id=eq.$gid&order=week_number.asc&limit=52',
       );
-      final response = await http
+      final response = await _httpClient
           .get(uri, headers: _publicHeaders)
           .timeout(const Duration(seconds: 8));
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -352,7 +362,7 @@ class SkyTrailsApiService {
       final uri = Uri.parse(
         '${SupabaseConfig.projectUrl}/functions/v1/get-nearby-hotspots',
       );
-      final response = await http
+      final response = await _httpClient
           .post(
             uri,
             headers: _publicHeaders,
@@ -391,7 +401,7 @@ class SkyTrailsApiService {
           '${SupabaseConfig.projectUrl}/rest/v1/birds'
           '?select=*&species_code=eq.$encoded&limit=1',
         );
-        final res = await http
+        final res = await _httpClient
             .get(uri, headers: _publicHeaders)
             .timeout(const Duration(seconds: 8));
         if (res.statusCode >= 200 && res.statusCode < 300) {
@@ -408,7 +418,7 @@ class SkyTrailsApiService {
           '${SupabaseConfig.projectUrl}/rest/v1/birds'
           '?select=*&common_name=ilike.$encoded&limit=1',
         );
-        final res = await http
+        final res = await _httpClient
             .get(uri, headers: _publicHeaders)
             .timeout(const Duration(seconds: 8));
         if (res.statusCode >= 200 && res.statusCode < 300) {
@@ -422,5 +432,114 @@ class SkyTrailsApiService {
       debugPrint('SkyTrailsApiService.fetchBirdReferenceInfo error: $e');
     }
     return null;
+  }
+
+  /// Resolves a species' eBird species code from Supabase `birds` when missing on local models.
+  Future<String?> fetchSpeciesCode(String commonName) async {
+    final trimmed = commonName.trim();
+    if (trimmed.isEmpty) return null;
+
+    try {
+      final uri = Uri.parse('${SupabaseConfig.projectUrl}/rest/v1/birds').replace(
+        queryParameters: {
+          'select': 'species_code',
+          'common_name': 'ilike.$trimmed',
+          'limit': '1',
+        },
+      );
+      final response = await _httpClient
+          .get(uri, headers: _publicHeaders)
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final rows = jsonDecode(response.body);
+        if (rows is List && rows.isNotEmpty && rows.first is Map<String, dynamic>) {
+          final code = (rows.first as Map<String, dynamic>)['species_code']
+              ?.toString()
+              .trim();
+          if (code != null && code.isNotEmpty) return code;
+        }
+      }
+    } catch (e) {
+      debugPrint('SkyTrailsApiService.fetchSpeciesCode error: $e');
+    }
+    return null;
+  }
+
+  /// Builds an abundance-weighted spatial trajectory across [weeks] from Supabase `regional_trends`.
+  Future<List<MigrationTrajectoryPoint>> fetchRegionalTrendTrajectory({
+    required String speciesCode,
+    required List<int> weeks,
+    String commonName = '',
+  }) async {
+    final uniqueWeeks = DynamicMigrationPathBuilder.deduplicatedWeeks(weeks);
+    if (speciesCode.trim().isEmpty || uniqueWeeks.isEmpty) return const [];
+
+    try {
+      final containsPayload = jsonEncode([{'id': speciesCode}]);
+      final weekFilter = 'in.(${uniqueWeeks.join(',')})';
+      final uri =
+          Uri.parse('${SupabaseConfig.projectUrl}/rest/v1/regional_trends')
+              .replace(
+        queryParameters: {
+          'select': 'grid_id,week_number,species_data',
+          'week_number': weekFilter,
+          'species_data': 'cs.$containsPayload',
+          'limit': '300',
+        },
+      );
+
+      final response = await _httpClient
+          .get(uri, headers: _publicHeaders)
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const [];
+      }
+
+      final rows = jsonDecode(response.body);
+      if (rows is! List) return const [];
+
+      final samples = <WeeklyGridSample>[];
+      for (final row in rows.whereType<Map<String, dynamic>>()) {
+        final gridId = row['grid_id']?.toString();
+        final weekNumber = (row['week_number'] as num?)?.toInt();
+        final speciesData = row['species_data'];
+        if (gridId == null || weekNumber == null) continue;
+
+        double? score;
+        if (speciesData is List) {
+          for (final item in speciesData.whereType<Map<String, dynamic>>()) {
+            if (item['id']?.toString() == speciesCode ||
+                item['ebird_species_code']?.toString() == speciesCode) {
+              score = ((item['score'] ?? item['probability']) as num?)?.toDouble();
+              break;
+            }
+          }
+        } else if (speciesData is Map<String, dynamic>) {
+          final entry = speciesData[speciesCode];
+          if (entry is num) {
+            score = entry.toDouble();
+          } else if (entry is Map<String, dynamic>) {
+            score = ((entry['score'] ?? entry['probability']) as num?)?.toDouble();
+          }
+        }
+
+        if (score != null) {
+          samples.add(WeeklyGridSample(
+            gridId: gridId,
+            weekNumber: weekNumber,
+            weight: math.max(score, 0.001),
+          ));
+        }
+      }
+
+      return DynamicMigrationPathBuilder.buildTrajectory(
+        samples: samples,
+        orderedWeeks: uniqueWeeks,
+        species: commonName,
+      );
+    } catch (e) {
+      debugPrint('SkyTrailsApiService.fetchRegionalTrendTrajectory error: $e');
+      return const [];
+    }
   }
 }

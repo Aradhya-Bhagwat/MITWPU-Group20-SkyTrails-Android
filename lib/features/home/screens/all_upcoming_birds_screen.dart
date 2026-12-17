@@ -74,7 +74,7 @@ class AllUpcomingBirdsScreen extends StatelessWidget {
                 (context, index) {
                   if (index == 0) {
                     return PredictionActionCard(
-                      icon: Icons.route_rounded,
+                      icon: Icons.alt_route_rounded,
                       title: 'Predict Migrations',
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(

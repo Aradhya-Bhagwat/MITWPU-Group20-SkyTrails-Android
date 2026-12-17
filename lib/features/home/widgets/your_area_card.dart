@@ -397,6 +397,122 @@ class YourAreaCard extends StatelessWidget {
   }
 }
 
+/// Empty-state card rendered in the "Your Area" section when OS location
+/// permission is denied/permanently denied/restricted and no manual city was picked,
+/// matching iOS `NewMigrationCollectionViewCell.configureForLocationDenied`.
+class YourAreaLocationDeniedCard extends StatelessWidget {
+  final VoidCallback onEnableLocation;
+  final VoidCallback onSearchLocation;
+
+  const YourAreaLocationDeniedCard({
+    super.key,
+    required this.onEnableLocation,
+    required this.onSearchLocation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final borderColor =
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
+    final secondaryColor =
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
+
+    return GestureDetector(
+      onTap: onEnableLocation,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        constraints: const BoxConstraints(minHeight: 340),
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: borderColor),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: AppTheme.systemTeal.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.location_off_rounded,
+                size: 30,
+                color: AppTheme.systemTeal,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Location Access Needed',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Enable location to view awesome birds in your area.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                color: secondaryColor,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: onEnableLocation,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.systemTeal,
+                foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              ),
+              icon: const Icon(Icons.near_me_rounded, size: 18),
+              label: const Text(
+                'Enable Location',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.tonalIcon(
+              onPressed: onSearchLocation,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.systemTeal.withValues(alpha: 0.14),
+                foregroundColor: AppTheme.systemTeal,
+                shape: const StadiumBorder(),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              ),
+              icon: const Icon(Icons.search_rounded, size: 18),
+              label: const Text(
+                'Search Location',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _InfoBlock extends StatelessWidget {
   final IconData icon;
   final Color iconColor;

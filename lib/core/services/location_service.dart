@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'platform_actions_service.dart';
 
 enum LocationPermissionStatus {
   granted,
@@ -46,7 +47,8 @@ class LocationService extends ChangeNotifier {
 
   static const double defaultLat = 18.5204;
   static const double defaultLon = 73.8567;
-  static const String defaultCity = 'Pune, India';
+  static const String enableLocationLabel = 'Enable Location';
+  static const String selectLocationLabel = 'Select Location';
 
   static const String _homeLatKey = 'home_location_lat';
   static const String _homeLonKey = 'home_location_lon';
@@ -54,25 +56,64 @@ class LocationService extends ChangeNotifier {
   static const String _manualOverrideKey = 'home_location_manual_override';
   static const String _savedAddressesKey = 'saved_location_addresses';
 
-  double _lat = defaultLat;
-  double _lon = defaultLon;
-  String _locationName = defaultCity;
+  double? _lat;
+  double? _lon;
+  String? _locationName;
   bool _isManualOverride = false;
   List<SavedLocation> _savedAddresses = [];
-  LocationPermissionStatus _lastStatus = LocationPermissionStatus.granted;
+  LocationPermissionStatus _lastStatus = LocationPermissionStatus.denied;
 
-  double get lat => _lat;
-  double get lon => _lon;
-  String get locationName => _locationName;
+  /// Coordinates when explicitly available (manual override or authorized GPS/cached).
+  /// Returns `null` when permission is denied/restricted and no manual override is set.
+  double? get resolvedLat =>
+      _isManualOverride ? _lat : (isDeniedOrRestricted ? null : _lat);
+
+  double? get resolvedLon =>
+      _isManualOverride ? _lon : (isDeniedOrRestricted ? null : _lon);
+
+  String? get resolvedLocationName => _isManualOverride
+      ? _locationName
+      : (isDeniedOrRestricted ? null : _locationName);
+
+  double get lat => resolvedLat ?? defaultLat;
+  double get lon => resolvedLon ?? defaultLon;
+
+  String get locationName {
+    if (_isManualOverride &&
+        _locationName != null &&
+        _locationName!.trim().isNotEmpty) {
+      return _locationName!;
+    }
+    if (!_isManualOverride && isDeniedOrRestricted) {
+      return enableLocationLabel;
+    }
+    if (_locationName != null && _locationName!.trim().isNotEmpty) {
+      return _locationName!;
+    }
+    return selectLocationLabel;
+  }
+
   bool get isManualOverride => _isManualOverride;
   List<SavedLocation> get savedAddresses => List.unmodifiable(_savedAddresses);
   LocationPermissionStatus get lastStatus => _lastStatus;
 
+  bool get isAuthorized => _lastStatus == LocationPermissionStatus.granted;
+
+  bool get isDeniedOrRestricted =>
+      _lastStatus == LocationPermissionStatus.denied ||
+      _lastStatus == LocationPermissionStatus.deniedForever ||
+      _lastStatus == LocationPermissionStatus.serviceDisabled;
+
+  /// True when the Home screen should render the "Location Access Needed" card
+  /// instead of fetching or falling back to cached/default coordinates.
+  bool get shouldPromptLocationAccess =>
+      !_isManualOverride && isDeniedOrRestricted;
+
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _lat = prefs.getDouble(_homeLatKey) ?? defaultLat;
-    _lon = prefs.getDouble(_homeLonKey) ?? defaultLon;
-    _locationName = prefs.getString(_homeNameKey) ?? defaultCity;
+    _lat = prefs.getDouble(_homeLatKey);
+    _lon = prefs.getDouble(_homeLonKey);
+    _locationName = prefs.getString(_homeNameKey);
     _isManualOverride = prefs.getBool(_manualOverrideKey) ?? false;
 
     final savedRaw = prefs.getString(_savedAddressesKey);
@@ -90,16 +131,75 @@ class LocationService extends ChangeNotifier {
     if (!_isManualOverride) {
       // Refresh in background so app startup never blocks on GPS or permission prompts.
       unawaited(refreshGpsLocation());
+    } else {
+      unawaited(_syncPermissionStatusOnly());
+    }
+  }
+
+  Future<LocationPermissionStatus> _checkCurrentPermissionStatus() async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        return LocationPermissionStatus.serviceDisabled;
+      }
+      final permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        return LocationPermissionStatus.denied;
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return LocationPermissionStatus.deniedForever;
+      }
+      return LocationPermissionStatus.granted;
+    } on LocationServiceDisabledException {
+      return LocationPermissionStatus.serviceDisabled;
+    } on PermissionDeniedException {
+      return LocationPermissionStatus.denied;
+    } on MissingPluginException {
+      return LocationPermissionStatus.failed;
+    } catch (_) {
+      return LocationPermissionStatus.failed;
+    }
+  }
+
+  Future<void> _syncPermissionStatusOnly() async {
+    final prev = _lastStatus;
+    final next = await _checkCurrentPermissionStatus();
+    _lastStatus = next;
+    if (prev != next) {
+      notifyListeners();
+    }
+  }
+
+  /// Checks OS permission on app resume and automatically refreshes if granted in Settings.
+  Future<void> syncPermissionOnResume() async {
+    final prev = _lastStatus;
+    final next = await _checkCurrentPermissionStatus();
+    _lastStatus = next;
+
+    if (next == LocationPermissionStatus.granted &&
+        (prev != LocationPermissionStatus.granted ||
+            (!_isManualOverride && (_lat == null || _lon == null)))) {
+      if (_isManualOverride && prev != LocationPermissionStatus.granted) {
+        await setManualOverrideWithoutNotification(false);
+      }
+      await refreshGpsLocation(requestPermission: false);
+      return;
+    }
+
+    if (prev != next) {
+      notifyListeners();
     }
   }
 
   Future<LocationPermissionStatus> refreshGpsLocation({
     bool requestPermission = true,
   }) async {
+    final prevStatus = _lastStatus;
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         _lastStatus = LocationPermissionStatus.serviceDisabled;
+        if (prevStatus != _lastStatus) notifyListeners();
         return _lastStatus;
       }
 
@@ -109,11 +209,18 @@ class LocationService extends ChangeNotifier {
       }
       if (permission == LocationPermission.denied) {
         _lastStatus = LocationPermissionStatus.denied;
+        if (prevStatus != _lastStatus) notifyListeners();
         return _lastStatus;
       }
       if (permission == LocationPermission.deniedForever) {
         _lastStatus = LocationPermissionStatus.deniedForever;
+        if (prevStatus != _lastStatus) notifyListeners();
         return _lastStatus;
+      }
+
+      _lastStatus = LocationPermissionStatus.granted;
+      if (_isManualOverride && prevStatus != LocationPermissionStatus.granted) {
+        await setManualOverrideWithoutNotification(false);
       }
 
       final pos = await Geolocator.getCurrentPosition(
@@ -126,16 +233,17 @@ class LocationService extends ChangeNotifier {
       await setHomeLocation(
         lat: pos.latitude,
         lon: pos.longitude,
-        name: city ?? _locationName,
+        name: city ?? _locationName ?? 'Current Location',
         isManual: false,
       );
-      _lastStatus = LocationPermissionStatus.granted;
       return _lastStatus;
     } on LocationServiceDisabledException {
       _lastStatus = LocationPermissionStatus.serviceDisabled;
+      if (prevStatus != _lastStatus) notifyListeners();
       return _lastStatus;
     } on PermissionDeniedException {
       _lastStatus = LocationPermissionStatus.denied;
+      if (prevStatus != _lastStatus) notifyListeners();
       return _lastStatus;
     } on MissingPluginException {
       _lastStatus = LocationPermissionStatus.failed;
@@ -157,6 +265,9 @@ class LocationService extends ChangeNotifier {
     }
   }
 
+  Future<bool> openAppSettings() =>
+      PlatformActionsService.instance.openAppSettings();
+
   Future<String?> reverseGeocodeCity(double lat, double lon) async {
     try {
       final placemarks = await placemarkFromCoordinates(lat, lon);
@@ -174,23 +285,81 @@ class LocationService extends ChangeNotifier {
     return null;
   }
 
+  /// Atomically writes coordinates, manual override flag, and display name before
+  /// emitting a single change notification.
   Future<void> setHomeLocation({
     required double lat,
     required double lon,
-    required String name,
-    required bool isManual,
+    String? name,
+    bool? isManual,
   }) async {
-    _lat = lat;
-    _lon = lon;
-    _locationName = name;
-    _isManualOverride = isManual;
+    final oldLat = _lat;
+    final oldLon = _lon;
+    final oldName = _locationName;
+    final oldManual = _isManualOverride;
+
+    final isLocSame = oldLat == lat && oldLon == lon;
+    final nextManual = isManual ?? oldManual;
+    var nextName = name;
+    if (nextName == null && !isLocSame) {
+      nextName = await reverseGeocodeCity(lat, lon);
+    }
+    final resolvedName = nextName ?? oldName;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_homeLatKey, lat);
     await prefs.setDouble(_homeLonKey, lon);
-    await prefs.setString(_homeNameKey, name);
+    if (isManual != null) {
+      await prefs.setBool(_manualOverrideKey, nextManual);
+    }
+    if (resolvedName != null) {
+      await prefs.setString(_homeNameKey, resolvedName);
+    }
+
+    _lat = lat;
+    _lon = lon;
+    _isManualOverride = nextManual;
+    _locationName = resolvedName;
+
+    final changed = !isLocSame ||
+        (isManual != null && nextManual != oldManual) ||
+        (name != null && resolvedName != oldName);
+    if (changed) {
+      notifyListeners();
+    }
+  }
+
+  Future<void> setManualOverrideWithoutNotification(bool isManual) async {
+    _isManualOverride = isManual;
+    final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_manualOverrideKey, isManual);
-    notifyListeners();
+  }
+
+  @visibleForTesting
+  Future<void> clearLocationForTesting() async {
+    _lat = null;
+    _lon = null;
+    _locationName = null;
+    _isManualOverride = false;
+    _savedAddresses = [];
+    _lastStatus = LocationPermissionStatus.denied;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_homeLatKey);
+    await prefs.remove(_homeLonKey);
+    await prefs.remove(_homeNameKey);
+    await prefs.remove(_manualOverrideKey);
+    await prefs.remove(_savedAddressesKey);
+  }
+
+  @visibleForTesting
+  void setPermissionStatusForTesting(
+    LocationPermissionStatus status, {
+    bool notify = true,
+  }) {
+    _lastStatus = status;
+    if (notify) {
+      notifyListeners();
+    }
   }
 
   Future<void> saveAddress(SavedLocation location) async {

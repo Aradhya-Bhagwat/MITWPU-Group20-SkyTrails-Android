@@ -161,7 +161,7 @@ class _AllSpotsScreenState extends State<AllSpotsScreen> {
                 (context, index) {
                   if (index == 0) {
                     return PredictionActionCard(
-                      icon: Icons.pin_drop_outlined,
+                      icon: Icons.location_on_rounded,
                       title: 'Find Your Spots',
                       onTap: _openFindYourSpots,
                     );

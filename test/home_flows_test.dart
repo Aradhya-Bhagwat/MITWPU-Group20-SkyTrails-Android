@@ -1,10 +1,20 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:skytrails/core/services/location_service.dart';
+import 'package:skytrails/core/widgets/profile_location_header.dart';
 import 'package:skytrails/features/home/models/home_models.dart';
 import 'package:skytrails/features/home/screens/all_spots_screen.dart';
 import 'package:skytrails/features/home/screens/all_upcoming_birds_screen.dart';
+import 'package:skytrails/features/home/screens/bird_migration_map_screen.dart';
 import 'package:skytrails/features/home/screens/predict_map_screen.dart';
+import 'package:skytrails/features/home/services/dynamic_migration_path_builder.dart';
 import 'package:skytrails/features/home/services/home_repository.dart';
+import 'package:skytrails/features/home/services/route_interpolation_helper.dart';
 import 'package:skytrails/features/home/services/skytrails_api_service.dart';
 import 'package:skytrails/features/home/widgets/geojson_range_helper.dart';
 import 'package:skytrails/features/home/widgets/news_card.dart';
@@ -307,6 +317,286 @@ void main() {
       expect(find.text('Find Your Spots'), findsOneWidget);
       expect(find.text('Trending Hotspots'), findsOneWidget);
       expect(find.text('Kavdi Pat'), findsOneWidget);
+    });
+  });
+
+  group('Dynamic Migration Path, Route Interpolation & Location Updates', () {
+    tearDown(() async {
+      SkyTrailsApiService.instance.configureForTesting();
+      SharedPreferences.setMockInitialValues({});
+      await LocationService.instance.clearLocationForTesting();
+    });
+
+    test('DynamicMigrationPathBuilder computes weighted centroids in chronological order', () {
+      final center = DynamicMigrationPathBuilder.parseGridCenter('18.5_73.5');
+      expect(center, isNotNull);
+      expect(center!.lat, closeTo(18.75, 0.0001));
+      expect(center.lon, closeTo(73.75, 0.0001));
+      expect(DynamicMigrationPathBuilder.parseGridCenter('invalid'), isNull);
+
+      const samples = [
+        WeeklyGridSample(gridId: '18.0_74.0', weekNumber: 48, weight: 0.2),
+        WeeklyGridSample(gridId: '20.5_76.5', weekNumber: 48, weight: 0.8),
+        WeeklyGridSample(gridId: '12.0_77.0', weekNumber: 2, weight: 0.9),
+      ];
+
+      final trajectory = DynamicMigrationPathBuilder.buildTrajectory(
+        samples: samples,
+        orderedWeeks: const [48, 2],
+        species: 'Black Kite',
+      );
+      expect(trajectory.length, 2);
+      expect(trajectory[0].week, 48);
+      expect(trajectory[1].week, 2);
+      expect(trajectory[0].lat, closeTo(20.25, 0.0001));
+      expect(trajectory[0].lon, closeTo(76.25, 0.0001));
+      expect(trajectory[1].lat, closeTo(12.25, 0.0001));
+      expect(trajectory[1].lon, closeTo(77.25, 0.0001));
+      expect(DynamicMigrationPathBuilder.hasDistinctRoute(trajectory), isTrue);
+    });
+
+    test('DynamicMigrationPathBuilder seasonal weeks and stationary route detection', () {
+      final expanded = DynamicMigrationPathBuilder.seasonalSampleWeeks(
+        startWeek: 45,
+        selectedWeeks: const [45],
+        maxCount: 6,
+      );
+      expect(expanded.length, greaterThanOrEqualTo(4));
+      expect(expanded.first, 45);
+
+      const stationary = [
+        MigrationTrajectoryPoint(
+          lat: 18.5,
+          lon: 73.8,
+          week: 10,
+          month: 'March',
+          location: 'A',
+          species: 'Test',
+        ),
+        MigrationTrajectoryPoint(
+          lat: 18.5,
+          lon: 73.8,
+          week: 20,
+          month: 'May',
+          location: 'B',
+          species: 'Test',
+        ),
+      ];
+      expect(DynamicMigrationPathBuilder.hasDistinctRoute(stationary), isFalse);
+    });
+
+    test('weekNumbersForRange preserves chronological order across year boundary', () {
+      final weeks = HomeRepository.instance.weekNumbersForRange(
+        DateTime(2026, 12, 1),
+        DateTime(2027, 1, 15),
+      );
+      expect(weeks.first, greaterThanOrEqualTo(48));
+      expect(weeks.last, lessThanOrEqualTo(3));
+      expect(weeks.indexOf(1), greaterThan(weeks.indexOf(50)));
+    });
+
+    test('centroidFromGeoJson computes Polygon bounding center', () {
+      final geo = {
+        'type': 'Feature',
+        'geometry': {
+          'type': 'Polygon',
+          'coordinates': [
+            [
+              [72.0, 18.0],
+              [76.0, 18.0],
+              [76.0, 22.0],
+              [72.0, 22.0],
+              [72.0, 18.0],
+            ],
+          ],
+        },
+      };
+      final center = centroidFromGeoJson(geo);
+      expect(center, isNotNull);
+      expect(center!.latitude, closeTo(20.0, 0.0001));
+      expect(center.longitude, closeTo(74.0, 0.0001));
+    });
+
+    test('RouteInterpolationHelper samples arc-length midpoint and cubic easing', () {
+      const route = [
+        LatLng(18.0, 73.0),
+        LatLng(20.0, 75.0),
+        LatLng(22.0, 77.0),
+      ];
+
+      final start = RouteInterpolationHelper.sample(route, 0.0);
+      expect(start, isNotNull);
+      expect(start!.coordinate.latitude, closeTo(18.0, 0.001));
+      expect(start.coordinate.longitude, closeTo(73.0, 0.001));
+
+      final mid = RouteInterpolationHelper.sample(route, 0.5);
+      expect(mid, isNotNull);
+      expect(mid!.coordinate.latitude, closeTo(20.0, 0.2));
+      expect(mid.coordinate.longitude, closeTo(75.0, 0.2));
+      expect(mid.trailCoordinates.length, greaterThanOrEqualTo(2));
+
+      expect(RouteInterpolationHelper.easeInOutCubic(0.0), closeTo(0.0, 0.0001));
+      expect(RouteInterpolationHelper.easeInOutCubic(0.5), closeTo(0.5, 0.0001));
+      expect(RouteInterpolationHelper.easeInOutCubic(1.0), closeTo(1.0, 0.0001));
+    });
+
+    test('SkyTrailsApiService resolves missing species code and regional trend trajectory', () async {
+      SkyTrailsApiService.instance.configureForTesting(
+        httpClient: MockClient((request) async {
+          if (request.url.path == '/rest/v1/birds') {
+            return http.Response(
+              jsonEncode([{'species_code': 'blakit1'}]),
+              200,
+            );
+          }
+          if (request.url.path == '/rest/v1/regional_trends') {
+            return http.Response(
+              jsonEncode([
+                {
+                  'grid_id': '18.0_73.0',
+                  'week_number': 48,
+                  'species_data': [
+                    {'id': 'blakit1', 'name': 'Black Kite', 'score': 0.85},
+                  ],
+                },
+                {
+                  'grid_id': '12.0_77.0',
+                  'week_number': 2,
+                  'species_data': [
+                    {'id': 'blakit1', 'name': 'Black Kite', 'score': 0.70},
+                  ],
+                },
+              ]),
+              200,
+            );
+          }
+          return http.Response('[]', 200);
+        }),
+      );
+
+      final code = await SkyTrailsApiService.instance.fetchSpeciesCode('Black Kite');
+      expect(code, 'blakit1');
+
+      final trajectory = await SkyTrailsApiService.instance.fetchRegionalTrendTrajectory(
+        speciesCode: 'blakit1',
+        weeks: const [48, 2],
+        commonName: 'Black Kite',
+      );
+      expect(trajectory.length, 2);
+      expect(trajectory.first.week, 48);
+      expect(trajectory.first.lat, closeTo(18.25, 0.0001));
+      expect(trajectory.last.week, 2);
+      expect(trajectory.last.lat, closeTo(12.25, 0.0001));
+    });
+
+    test('LocationService emits single atomic notification and respects denied state', () async {
+      SharedPreferences.setMockInitialValues({});
+      await LocationService.instance.clearLocationForTesting();
+
+      LocationService.instance.setPermissionStatusForTesting(
+        LocationPermissionStatus.denied,
+        notify: false,
+      );
+      expect(LocationService.instance.shouldPromptLocationAccess, isTrue);
+      expect(LocationService.instance.resolvedLat, isNull);
+      expect(LocationService.instance.locationName, 'Enable Location');
+
+      var notifyCount = 0;
+      var observedManual = false;
+      String? observedName;
+      void listener() {
+        notifyCount++;
+        observedManual = LocationService.instance.isManualOverride;
+        observedName = LocationService.instance.locationName;
+      }
+
+      LocationService.instance.addListener(listener);
+      try {
+        await LocationService.instance.setHomeLocation(
+          lat: 19.0760,
+          lon: 72.8777,
+          name: 'Mumbai',
+          isManual: true,
+        );
+      } finally {
+        LocationService.instance.removeListener(listener);
+      }
+
+      expect(notifyCount, 1);
+      expect(observedManual, isTrue);
+      expect(observedName, 'Mumbai');
+      expect(LocationService.instance.shouldPromptLocationAccess, isFalse);
+    });
+
+    testWidgets('YourAreaLocationDeniedCard and ProfileLocationHeader show Enable Location CTA',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await LocationService.instance.clearLocationForTesting();
+      LocationService.instance.setPermissionStatusForTesting(
+        LocationPermissionStatus.denied,
+        notify: false,
+      );
+
+      var enableTapped = false;
+      var searchTapped = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                ProfileLocationHeader(onProfileTap: () {}),
+                YourAreaLocationDeniedCard(
+                  onEnableLocation: () => enableTapped = true,
+                  onSearchLocation: () => searchTapped = true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Enable Location'), findsNWidgets(2));
+      expect(find.text('Location Access Needed'), findsOneWidget);
+      expect(
+        find.text('Enable location to view awesome birds in your area.'),
+        findsOneWidget,
+      );
+      expect(find.text('Search Location'), findsOneWidget);
+
+      await tester.tap(find.text('Search Location'));
+      expect(searchTapped, isTrue);
+
+      await tester.tap(find.text('Enable Location').last);
+      expect(enableTapped, isTrue);
+    });
+
+    testWidgets('BirdMigrationMapScreen renders polished card without play/pause controls',
+        (tester) async {
+      final now = DateTime(2026, 11, 20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BirdMigrationMapScreen(
+            birds: [
+              BirdDateInput(
+                birdId: 'blakit1',
+                commonName: 'Black Kite',
+                imageName: 'blakit1',
+                ebirdSpeciesCode: 'blakit1',
+                startDate: now,
+                endDate: now.add(const Duration(days: 28)),
+              ),
+            ],
+            isPredictFlow: true,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Black Kite'), findsWidgets);
+      expect(find.text('1 Species'), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow), findsNothing);
+      expect(find.byIcon(Icons.pause), findsNothing);
     });
   });
 }

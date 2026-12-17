@@ -36,7 +36,9 @@ class ProfileLocationHeader extends StatelessWidget {
         UserSession.instance,
       ]),
       builder: (context, _) {
-        final locationName = LocationService.instance.locationName;
+        final loc = LocationService.instance;
+        final locationName = loc.locationName;
+        final showDeniedIcon = loc.shouldPromptLocationAccess;
         final user = UserSession.instance.currentUser;
         final photo = user?.profilePhoto;
 
@@ -76,12 +78,16 @@ class ProfileLocationHeader extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.near_me_rounded,
+                              showDeniedIcon
+                                  ? Icons.location_off_rounded
+                                  : Icons.near_me_rounded,
                               size: 15,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.75),
+                              color: showDeniedIcon
+                                  ? const Color(0xFF008080)
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.75),
                             ),
                             const SizedBox(width: 5),
                             ConstrainedBox(

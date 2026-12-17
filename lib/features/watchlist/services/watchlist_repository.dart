@@ -63,6 +63,19 @@ class WatchlistRepository extends ChangeNotifier {
     return BirdModel.fromMap(rows.first);
   }
 
+  Future<void> updateBirdSpeciesCode({
+    required String birdId,
+    required String speciesCode,
+  }) async {
+    final db = await WatchlistDatabase.instance.database;
+    await db.update(
+      'birds',
+      {'ebird_species_code': speciesCode},
+      where: 'bird_id = ?',
+      whereArgs: [birdId],
+    );
+  }
+
   Future<BirdModel> findOrCreateBirdByName(String commonName) async {
     final db = await WatchlistDatabase.instance.database;
     final trimmed = commonName.trim();

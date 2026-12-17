@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/services/platform_actions_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/account_sheet.dart';
 import '../../../core/widgets/in_app_browser_screen.dart';
+import '../../../core/widgets/location_picker_sheet.dart';
 import '../../auth/services/user_session.dart';
 import '../../navigation/widgets/liquid_glass_nav_bar.dart';
 import '../../watchlist/services/watchlist_repository.dart';
@@ -29,7 +33,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const NewsItem _emptyNewsItem = NewsItem(
     title: 'The Birds are Resting',
     summary:
@@ -43,23 +47,27 @@ class _HomeScreenState extends State<HomeScreen> {
 
   HomeScreenData? _data;
   bool _isLoading = true;
-  bool _isFetchingData = false;
-  bool _pendingRefreshRequested = false;
+  bool _isUpdatingArea = false;
+  bool _hasLoadedOnce = false;
+  int _fetchGeneration = 0;
+  String _loadingStatusMessage = 'Loading your area...';
   int _currentNewsPage = 0;
   Set<String> _favoriteBirdNames = {};
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     LocationService.instance.addListener(_onLocationOrAuthChanged);
     UserSession.instance.addListener(_onLocationOrAuthChanged);
     WatchlistRepository.instance.addListener(_syncFavoriteNames);
-    _loadData(forceRefresh: false);
+    _loadData(forceRefresh: false, isInitialLoad: true);
     _syncFavoriteNames();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     LocationService.instance.removeListener(_onLocationOrAuthChanged);
     UserSession.instance.removeListener(_onLocationOrAuthChanged);
     WatchlistRepository.instance.removeListener(_syncFavoriteNames);
@@ -67,8 +75,15 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(LocationService.instance.syncPermissionOnResume());
+    }
+  }
+
   void _onLocationOrAuthChanged() {
-    _loadData(forceRefresh: true);
+    _loadData(forceRefresh: true, isInitialLoad: !_hasLoadedOnce);
   }
 
   Future<void> _syncFavoriteNames() async {
@@ -86,38 +101,95 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {}
   }
 
-  Future<void> _loadData({required bool forceRefresh}) async {
-    if (_isFetchingData) {
-      if (forceRefresh) {
-        _pendingRefreshRequested = true;
-      }
-      return;
+  Future<void> _loadData({
+    required bool forceRefresh,
+    bool isInitialLoad = false,
+  }) async {
+    final activeGeneration = ++_fetchGeneration;
+    final loc = LocationService.instance;
+    final activeName = loc.resolvedLocationName;
+    final isDenied = loc.shouldPromptLocationAccess;
+
+    final loadingMessage = (!isInitialLoad &&
+            !isDenied &&
+            activeName != null &&
+            activeName.trim().isNotEmpty)
+        ? 'Loading birds in $activeName...'
+        : (isInitialLoad ? 'Loading your area...' : 'Updating your area...');
+
+    if (mounted) {
+      setState(() {
+        _isUpdatingArea = true;
+        _loadingStatusMessage = loadingMessage;
+        if (_data == null) {
+          _isLoading = true;
+        }
+      });
     }
-    _isFetchingData = true;
-    if (mounted && _data == null) {
-      setState(() => _isLoading = true);
-    }
+
     try {
-      final loc = LocationService.instance;
+      double? queryLat = isDenied ? null : loc.resolvedLat;
+      double? queryLon = isDenied ? null : loc.resolvedLon;
+      String? queryName = isDenied ? null : loc.resolvedLocationName;
+
+      if (!isDenied && !loc.isManualOverride && queryLat == null) {
+        await loc.refreshGpsLocation(requestPermission: true);
+        if (!mounted || activeGeneration != _fetchGeneration) return;
+        final updatedDenied = loc.shouldPromptLocationAccess;
+        queryLat = updatedDenied ? null : loc.resolvedLat;
+        queryLon = updatedDenied ? null : loc.resolvedLon;
+        queryName = updatedDenied ? null : loc.resolvedLocationName;
+      }
+
       final result = await HomeRepository.instance.getHomeScreenData(
-        lat: loc.lat,
-        lon: loc.lon,
-        locationName: loc.locationName,
+        lat: queryLat,
+        lon: queryLon,
+        locationName: queryName,
         forceRefresh: forceRefresh,
       );
-      if (mounted) {
+      if (!mounted || activeGeneration != _fetchGeneration) return;
+
+      setState(() {
+        _data = result;
+        _isLoading = false;
+        _hasLoadedOnce = true;
+      });
+    } finally {
+      if (mounted && activeGeneration == _fetchGeneration) {
         setState(() {
-          _data = result;
+          _isUpdatingArea = false;
           _isLoading = false;
         });
       }
-    } finally {
-      _isFetchingData = false;
-      if (_pendingRefreshRequested && mounted) {
-        _pendingRefreshRequested = false;
-        _loadData(forceRefresh: true);
-      }
     }
+  }
+
+  Future<void> _handleEnableLocationFromCard() async {
+    final loc = LocationService.instance;
+    if (loc.lastStatus == LocationPermissionStatus.deniedForever) {
+      await PlatformActionsService.instance.openAppSettings();
+      return;
+    }
+    if (loc.lastStatus == LocationPermissionStatus.serviceDisabled) {
+      await loc.openLocationSettings();
+      return;
+    }
+    final status = await loc.refreshGpsLocation(requestPermission: true);
+    if (!mounted) return;
+    if (status == LocationPermissionStatus.deniedForever) {
+      await PlatformActionsService.instance.openAppSettings();
+    } else if (status == LocationPermissionStatus.serviceDisabled) {
+      await loc.openLocationSettings();
+    }
+  }
+
+  Future<void> _openLocationPickerFromCard() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const LocationPickerSheet(),
+    );
   }
 
   void _onProfileTapped() => AccountSheet.show(context);
@@ -238,38 +310,58 @@ class _HomeScreenState extends State<HomeScreen> {
     final upcoming = data?.upcomingBirds ?? const [];
     final spots = data?.spots ?? const [];
     final bottomInset = RootShellScope.of(context)?.bottomPadding ?? 24.0;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final showLocationDeniedCard =
+        LocationService.instance.shouldPromptLocationAccess;
 
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: () => _loadData(forceRefresh: true),
-        child: CustomScrollView(
-          slivers: [
-            RootScreenHeaderSliver(
-              title: 'Home',
-              onProfileTap: _onProfileTapped,
-            ),
-            if (_isLoading && data == null)
-              const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else ...[
-              // Section 0: Your Area
-              if (data?.areaCard != null) ...[
-                const SliverToBoxAdapter(
-                  child: SectionHeader(title: 'Your Area'),
+      body: Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: () => _loadData(forceRefresh: true, isInitialLoad: false),
+            child: CustomScrollView(
+              slivers: [
+                RootScreenHeaderSliver(
+                  title: 'Home',
+                  onProfileTap: _onProfileTapped,
                 ),
-                SliverToBoxAdapter(
-                  child: YourAreaCard(
-                    hotspot: data!.areaCard!,
-                    favoriteBirdNames: _favoriteBirdNames,
-                    onCardTap: () => _openAreaPredictionMap(data.areaCard!),
-                    onBirdTap: _openBirdInfo,
-                    onToggleFavorite: (bird) =>
-                        _toggleAreaFavorite(bird, data.areaCard!),
-                  ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 12)),
-              ],
+                if (_isLoading && data == null)
+                  const SliverFillRemaining(
+                    child: SizedBox.shrink(),
+                  )
+                else ...[
+                  // Section 0: Your Area
+                  if (showLocationDeniedCard || data?.areaCard != null) ...[
+                    const SliverToBoxAdapter(
+                      child: SectionHeader(title: 'Your Area'),
+                    ),
+                    SliverToBoxAdapter(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        switchInCurve: Curves.easeOut,
+                        switchOutCurve: Curves.easeIn,
+                        child: showLocationDeniedCard
+                            ? YourAreaLocationDeniedCard(
+                                key: const ValueKey('area_denied'),
+                                onEnableLocation: _handleEnableLocationFromCard,
+                                onSearchLocation: _openLocationPickerFromCard,
+                              )
+                            : YourAreaCard(
+                                key: ValueKey(
+                                  'area_${data!.areaCard!.placeName}_${data.areaCard!.lat.toStringAsFixed(2)}_${data.areaCard!.lon.toStringAsFixed(2)}',
+                                ),
+                                hotspot: data.areaCard!,
+                                favoriteBirdNames: _favoriteBirdNames,
+                                onCardTap: () =>
+                                    _openAreaPredictionMap(data.areaCard!),
+                                onBirdTap: _openBirdInfo,
+                                onToggleFavorite: (bird) =>
+                                    _toggleAreaFavorite(bird, data.areaCard!),
+                              ),
+                      ),
+                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                  ],
 
               // Section 1: This Week's Species
               SliverToBoxAdapter(
@@ -299,7 +391,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         return SizedBox(
                           width: 170,
                           child: PredictionActionCard(
-                            icon: Icons.route_rounded,
+                            icon: Icons.alt_route_rounded,
                             title: 'Predict Migrations',
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
@@ -351,7 +443,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         return SizedBox(
                           width: 170,
                           child: PredictionActionCard(
-                            icon: Icons.pin_drop_outlined,
+                            icon: Icons.location_on_rounded,
                             title: 'Find Your Spots',
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
@@ -457,6 +549,79 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ],
         ),
+      ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: AnimatedOpacity(
+                  opacity: _isUpdatingArea ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  child: AnimatedScale(
+                    scale: _isUpdatingArea ? 1.0 : 0.94,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (isDark
+                                    ? const Color(0xFF1E1E22)
+                                    : Colors.white)
+                                .withValues(alpha: 0.86),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.14),
+                              width: 0.8,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.14),
+                                blurRadius: 16,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: AppTheme.systemTeal,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                _loadingStatusMessage,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

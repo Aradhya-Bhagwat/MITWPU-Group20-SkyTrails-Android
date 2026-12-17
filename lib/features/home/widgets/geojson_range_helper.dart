@@ -9,12 +9,12 @@ List<Polygon> parseGeoJsonToPolygons(
   Map<String, dynamic>? geoJson, {
   Color? fillColor,
   Color? borderColor,
-  double borderStrokeWidth = 1.5,
+  double borderStrokeWidth = 1.2,
 }) {
   if (geoJson == null) return const [];
 
-  final resolvedFill = fillColor ?? Colors.teal.withValues(alpha: 0.25);
-  final resolvedBorder = borderColor ?? Colors.teal.withValues(alpha: 0.75);
+  final resolvedFill = fillColor ?? Colors.teal.withValues(alpha: 0.14);
+  final resolvedBorder = borderColor ?? Colors.teal.withValues(alpha: 0.45);
   final polygons = <Polygon>[];
 
   void addPolygonCoordinates(List<dynamic> rings) {
@@ -104,4 +104,26 @@ LatLngBounds? boundsForLatLngs(List<LatLng> points) {
     );
   }
   return LatLngBounds(LatLng(minLat, minLon), LatLng(maxLat, maxLon));
+}
+
+/// Computes the bounding-box centroid across all polygon/multipolygon coordinates
+/// in [geoJson], matching iOS `HomeManager.centroidFromGeoJSON`.
+LatLng? centroidFromGeoJson(Map<String, dynamic>? geoJson) {
+  final polygons = parseGeoJsonToPolygons(geoJson);
+  if (polygons.isEmpty) return null;
+
+  final points = polygons.expand((p) => p.points).toList();
+  if (points.isEmpty) return null;
+
+  var minLat = points.first.latitude;
+  var maxLat = points.first.latitude;
+  var minLon = points.first.longitude;
+  var maxLon = points.first.longitude;
+  for (final p in points.skip(1)) {
+    if (p.latitude < minLat) minLat = p.latitude;
+    if (p.latitude > maxLat) maxLat = p.latitude;
+    if (p.longitude < minLon) minLon = p.longitude;
+    if (p.longitude > maxLon) maxLon = p.longitude;
+  }
+  return LatLng((minLat + maxLat) / 2.0, (minLon + maxLon) / 2.0);
 }
