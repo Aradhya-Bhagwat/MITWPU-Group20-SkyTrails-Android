@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -38,7 +39,10 @@ void main() {
     });
 
     test('gridId snaps coordinates to 0.5 degree grid', () {
-      expect(SkyTrailsApiService.instance.gridId(18.5204, 73.8567), '18.5_73.5');
+      expect(
+        SkyTrailsApiService.instance.gridId(18.5204, 73.8567),
+        '18.5_73.5',
+      );
     });
 
     test('parseGeoJsonToPolygons decodes FeatureCollection MultiPolygon', () {
@@ -56,7 +60,7 @@ void main() {
                     [73.9, 18.5],
                     [73.9, 18.6],
                     [73.8, 18.5],
-                  ]
+                  ],
                 ],
                 [
                   [
@@ -64,7 +68,7 @@ void main() {
                     [74.1, 19.0],
                     [74.1, 19.1],
                     [74.0, 19.0],
-                  ]
+                  ],
                 ],
               ],
             },
@@ -80,7 +84,9 @@ void main() {
   });
 
   group('Home UI Widgets & Screens', () {
-    testWidgets('SightabilityRing and SightabilityGraphView render scores', (tester) async {
+    testWidgets('SightabilityRing and SightabilityGraphView render scores', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -104,7 +110,9 @@ void main() {
       expect(find.text('Dec'), findsOneWidget);
     });
 
-    testWidgets('NewsCard formats published date and uppercases source pill', (tester) async {
+    testWidgets('NewsCard formats published date and uppercases source pill', (
+      tester,
+    ) async {
       var tapped = false;
       const item = NewsItem(
         title: 'Lights off for nature... and for your Florida neighbors during migration season',
@@ -122,10 +130,7 @@ void main() {
               child: SizedBox(
                 width: 340,
                 height: 300,
-                child: NewsCard(
-                  item: item,
-                  onTap: () => tapped = true,
-                ),
+                child: NewsCard(item: item, onTap: () => tapped = true),
               ),
             ),
           ),
@@ -140,134 +145,145 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('YourAreaCard renders Urban terrain, season, and handles subcard taps', (tester) async {
-      BirdSpeciesDisplay? tappedBird;
-      BirdSpeciesDisplay? favBird;
+    testWidgets(
+      'YourAreaCard renders Urban terrain, season, and handles subcard taps',
+      (tester) async {
+        BirdSpeciesDisplay? tappedBird;
+        BirdSpeciesDisplay? favBird;
 
-      const hotspot = HotspotPrediction(
-        placeName: 'Pune',
-        locationDetail: 'Pune, Maharashtra',
-        weekNumber: 'Week 25',
-        speciesCount: 15,
-        distanceString: 'Nearby',
-        dateRange: 'Jun 14 – Jun 20',
-        terrainTag: 'Urban',
-        seasonTag: 'Summer',
-        lat: 18.5204,
-        lon: 73.8567,
-        pinRadiusKm: 2.0,
-        birdSpecies: [
-          BirdSpeciesDisplay(
-            birdName: 'Common Myna',
-            birdImageName: 'Common Myna',
-            sightabilityPercent: 85,
-            ebirdSpeciesCode: 'commyn',
-          ),
-        ],
-      );
+        const hotspot = HotspotPrediction(
+          placeName: 'Pune',
+          locationDetail: 'Pune, Maharashtra',
+          weekNumber: 'Week 25',
+          speciesCount: 15,
+          distanceString: 'Nearby',
+          dateRange: 'Jun 14 – Jun 20',
+          terrainTag: 'Urban',
+          seasonTag: 'Summer',
+          lat: 18.5204,
+          lon: 73.8567,
+          pinRadiusKm: 2.0,
+          birdSpecies: [
+            BirdSpeciesDisplay(
+              birdName: 'Common Myna',
+              birdImageName: 'Common Myna',
+              sightabilityPercent: 85,
+              ebirdSpeciesCode: 'commyn',
+            ),
+          ],
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: YourAreaCard(
-                hotspot: hotspot,
-                onBirdTap: (b) => tappedBird = b,
-                onToggleFavorite: (b) => favBird = b,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: YourAreaCard(
+                  hotspot: hotspot,
+                  onBirdTap: (b) => tappedBird = b,
+                  onToggleFavorite: (b) => favBird = b,
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Pune'), findsOneWidget);
-      expect(find.text('Urban'), findsOneWidget);
-      expect(find.text('Summer Migration'), findsOneWidget);
-      expect(find.text('Birds in Your Area'), findsOneWidget);
-      expect(find.text('Common Myna'), findsOneWidget);
+        expect(find.text('Pune'), findsOneWidget);
+        expect(find.text('Urban'), findsOneWidget);
+        expect(find.text('Summer Migration'), findsOneWidget);
+        expect(find.text('Birds in Your Area'), findsOneWidget);
+        expect(find.text('Common Myna'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.favorite_border));
-      expect(favBird?.birdName, 'Common Myna');
+        await tester.tap(find.byIcon(Icons.favorite_border));
+        expect(favBird?.birdName, 'Common Myna');
 
-      await tester.tap(find.text('Common Myna'));
-      expect(tappedBird?.birdName, 'Common Myna');
-    });
+        await tester.tap(find.text('Common Myna'));
+        expect(tappedBird?.birdName, 'Common Myna');
+      },
+    );
 
-    testWidgets('PredictMapScreen shows input sheet with location, dates, radius, and Done', (tester) async {
-      final now = DateTime(2026, 6, 15);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: PredictMapScreen(
-            startInInputMode: true,
-            initialInputs: [
-              PredictionInputData(
-                locationName: 'Vetal Tekdi',
-                locationDetail: 'Pune',
-                latitude: 18.52,
-                longitude: 73.82,
-                areaValueKm: 5,
-                startDate: now,
-                endDate: now.add(const Duration(days: 7)),
-              ),
-            ],
+    testWidgets(
+      'PredictMapScreen shows input sheet with location, dates, radius, and Done',
+      (tester) async {
+        final now = DateTime(2026, 6, 15);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: PredictMapScreen(
+              startInInputMode: true,
+              initialInputs: [
+                PredictionInputData(
+                  locationName: 'Vetal Tekdi',
+                  locationDetail: 'Pune',
+                  latitude: 18.52,
+                  longitude: 73.82,
+                  areaValueKm: 5,
+                  startDate: now,
+                  endDate: now.add(const Duration(days: 7)),
+                ),
+              ],
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Find Your Spots'), findsOneWidget);
-      expect(find.text('Spot Parameters'), findsOneWidget);
-      expect(find.text('Done'), findsOneWidget);
-      await tester.drag(find.text('Spot Parameters'), const Offset(0, -150));
-      await tester.pump();
-      expect(find.text('5 km'), findsOneWidget);
-    });
+        expect(find.text('Find Your Spots'), findsOneWidget);
+        expect(find.text('Spot Parameters'), findsOneWidget);
+        expect(find.text('Done'), findsOneWidget);
+        await tester.drag(find.text('Spot Parameters'), const Offset(0, -150));
+        await tester.pump();
+        expect(find.text('5 km'), findsOneWidget);
+      },
+    );
 
-    testWidgets('PredictMapScreen output mode renders results and expands 52-week sightability chart', (tester) async {
-      final now = DateTime(2026, 6, 15);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: PredictMapScreen(
-            startInInputMode: false,
-            initialInputs: [
-              PredictionInputData(
-                locationName: 'Vetal Tekdi',
-                locationDetail: 'Pune',
-                latitude: 18.52,
-                longitude: 73.82,
-                areaValueKm: 5,
-                startDate: now,
-                endDate: now.add(const Duration(days: 7)),
-              ),
-            ],
-            initialResults: const [
-              FinalPredictionResult(
-                birdName: 'Black Kite',
-                imageName: 'blkkit1',
-                likelySpot: 'Vetal Tekdi',
-                matchedInputIndex: 0,
-                lat: 18.52,
-                lon: 73.82,
-                spottingProbability: 82,
-                residencyStatus: 'Common Here',
-              ),
-            ],
+    testWidgets(
+      'PredictMapScreen output mode renders results and expands 52-week sightability chart',
+      (tester) async {
+        final now = DateTime(2026, 6, 15);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: PredictMapScreen(
+              startInInputMode: false,
+              initialInputs: [
+                PredictionInputData(
+                  locationName: 'Vetal Tekdi',
+                  locationDetail: 'Pune',
+                  latitude: 18.52,
+                  longitude: 73.82,
+                  areaValueKm: 5,
+                  startDate: now,
+                  endDate: now.add(const Duration(days: 7)),
+                ),
+              ],
+              initialResults: const [
+                FinalPredictionResult(
+                  birdName: 'Black Kite',
+                  imageName: 'blkkit1',
+                  likelySpot: 'Vetal Tekdi',
+                  matchedInputIndex: 0,
+                  lat: 18.52,
+                  lon: 73.82,
+                  spottingProbability: 82,
+                  residencyStatus: 'Common Here',
+                ),
+              ],
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Vetal Tekdi'), findsWidgets);
-      expect(find.text('Redo'), findsOneWidget);
-      expect(find.text('Black Kite'), findsOneWidget);
-      expect(find.text('82%'), findsOneWidget);
+        expect(find.text('Vetal Tekdi'), findsWidgets);
+        expect(find.text('Redo'), findsOneWidget);
+        expect(find.text('Black Kite'), findsOneWidget);
+        expect(find.text('82%'), findsOneWidget);
 
-      await tester.tap(find.text('Black Kite'));
-      await tester.pump(const Duration(milliseconds: 250));
-      expect(find.text('52-Week Sightability'), findsOneWidget);
-      expect(find.text('Add to Watchlist'), findsOneWidget);
-      expect(find.text('Predict Species'), findsOneWidget);
-    });
+        await tester.tap(find.text('Black Kite'));
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.text('52-Week Sightability'), findsOneWidget);
+        expect(find.text('Add to Watchlist'), findsOneWidget);
+        expect(find.text('Predict Species'), findsOneWidget);
+      },
+    );
 
-    testWidgets('AllUpcomingBirdsScreen and AllSpotsScreen display grids', (tester) async {
+    testWidgets('AllUpcomingBirdsScreen and AllSpotsScreen display grids', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: AllUpcomingBirdsScreen(
@@ -385,15 +401,18 @@ void main() {
       expect(DynamicMigrationPathBuilder.hasDistinctRoute(stationary), isFalse);
     });
 
-    test('weekNumbersForRange preserves chronological order across year boundary', () {
-      final weeks = HomeRepository.instance.weekNumbersForRange(
-        DateTime(2026, 12, 1),
-        DateTime(2027, 1, 15),
-      );
-      expect(weeks.first, greaterThanOrEqualTo(48));
-      expect(weeks.last, lessThanOrEqualTo(3));
-      expect(weeks.indexOf(1), greaterThan(weeks.indexOf(50)));
-    });
+    test(
+      'weekNumbersForRange preserves chronological order across year boundary',
+      () {
+        final weeks = HomeRepository.instance.weekNumbersForRange(
+          DateTime(2026, 12, 1),
+          DateTime(2027, 1, 15),
+        );
+        expect(weeks.first, greaterThanOrEqualTo(48));
+        expect(weeks.last, lessThanOrEqualTo(3));
+        expect(weeks.indexOf(1), greaterThan(weeks.indexOf(50)));
+      },
+    );
 
     test('centroidFromGeoJson computes Polygon bounding center', () {
       final geo = {
@@ -417,35 +436,49 @@ void main() {
       expect(center.longitude, closeTo(74.0, 0.0001));
     });
 
-    test('RouteInterpolationHelper samples arc-length midpoint and cubic easing', () {
-      const route = [
-        LatLng(18.0, 73.0),
-        LatLng(20.0, 75.0),
-        LatLng(22.0, 77.0),
-      ];
+    test(
+      'RouteInterpolationHelper samples arc-length midpoint and cubic easing',
+      () {
+        const route = [
+          LatLng(18.0, 73.0),
+          LatLng(20.0, 75.0),
+          LatLng(22.0, 77.0),
+        ];
 
-      final start = RouteInterpolationHelper.sample(route, 0.0);
-      expect(start, isNotNull);
-      expect(start!.coordinate.latitude, closeTo(18.0, 0.001));
-      expect(start.coordinate.longitude, closeTo(73.0, 0.001));
+        final start = RouteInterpolationHelper.sample(route, 0.0);
+        expect(start, isNotNull);
+        expect(start!.coordinate.latitude, closeTo(18.0, 0.001));
+        expect(start.coordinate.longitude, closeTo(73.0, 0.001));
 
-      final mid = RouteInterpolationHelper.sample(route, 0.5);
-      expect(mid, isNotNull);
-      expect(mid!.coordinate.latitude, closeTo(20.0, 0.2));
-      expect(mid.coordinate.longitude, closeTo(75.0, 0.2));
-      expect(mid.trailCoordinates.length, greaterThanOrEqualTo(2));
+        final mid = RouteInterpolationHelper.sample(route, 0.5);
+        expect(mid, isNotNull);
+        expect(mid!.coordinate.latitude, closeTo(20.0, 0.2));
+        expect(mid.coordinate.longitude, closeTo(75.0, 0.2));
+        expect(mid.trailCoordinates.length, greaterThanOrEqualTo(2));
 
-      expect(RouteInterpolationHelper.easeInOutCubic(0.0), closeTo(0.0, 0.0001));
-      expect(RouteInterpolationHelper.easeInOutCubic(0.5), closeTo(0.5, 0.0001));
-      expect(RouteInterpolationHelper.easeInOutCubic(1.0), closeTo(1.0, 0.0001));
-    });
+        expect(
+          RouteInterpolationHelper.easeInOutCubic(0.0),
+          closeTo(0.0, 0.0001),
+        );
+        expect(
+          RouteInterpolationHelper.easeInOutCubic(0.5),
+          closeTo(0.5, 0.0001),
+        );
+        expect(
+          RouteInterpolationHelper.easeInOutCubic(1.0),
+          closeTo(1.0, 0.0001),
+        );
+      },
+    );
 
     test('SkyTrailsApiService resolves missing species code and regional trend trajectory', () async {
       SkyTrailsApiService.instance.configureForTesting(
         httpClient: MockClient((request) async {
           if (request.url.path == '/rest/v1/birds') {
             return http.Response(
-              jsonEncode([{'species_code': 'blakit1'}]),
+              jsonEncode([
+                {'species_code': 'blakit1'},
+              ]),
               200,
             );
           }
@@ -474,14 +507,17 @@ void main() {
         }),
       );
 
-      final code = await SkyTrailsApiService.instance.fetchSpeciesCode('Black Kite');
+      final code = await SkyTrailsApiService.instance.fetchSpeciesCode(
+        'Black Kite',
+      );
       expect(code, 'blakit1');
 
-      final trajectory = await SkyTrailsApiService.instance.fetchRegionalTrendTrajectory(
-        speciesCode: 'blakit1',
-        weeks: const [48, 2],
-        commonName: 'Black Kite',
-      );
+      final trajectory = await SkyTrailsApiService.instance
+          .fetchRegionalTrendTrajectory(
+            speciesCode: 'blakit1',
+            weeks: const [48, 2],
+            commonName: 'Black Kite',
+          );
       expect(trajectory.length, 2);
       expect(trajectory.first.week, 48);
       expect(trajectory.first.lat, closeTo(18.25, 0.0001));
@@ -528,75 +564,110 @@ void main() {
       expect(LocationService.instance.shouldPromptLocationAccess, isFalse);
     });
 
-    testWidgets('YourAreaLocationDeniedCard and ProfileLocationHeader show Enable Location CTA',
-        (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      await LocationService.instance.clearLocationForTesting();
-      LocationService.instance.setPermissionStatusForTesting(
-        LocationPermissionStatus.denied,
-        notify: false,
-      );
+    testWidgets(
+      'YourAreaLocationDeniedCard and ProfileLocationHeader show Enable Location CTA',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await LocationService.instance.clearLocationForTesting();
+        LocationService.instance.setPermissionStatusForTesting(
+          LocationPermissionStatus.denied,
+          notify: false,
+        );
 
-      var enableTapped = false;
-      var searchTapped = false;
+        var enableTapped = false;
+        var searchTapped = false;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                ProfileLocationHeader(onProfileTap: () {}),
-                YourAreaLocationDeniedCard(
-                  onEnableLocation: () => enableTapped = true,
-                  onSearchLocation: () => searchTapped = true,
-                ),
-              ],
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  ProfileLocationHeader(onProfileTap: () {}),
+                  YourAreaLocationDeniedCard(
+                    onEnableLocation: () => enableTapped = true,
+                    onSearchLocation: () => searchTapped = true,
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Enable Location'), findsNWidgets(2));
-      expect(find.text('Location Access Needed'), findsOneWidget);
-      expect(
-        find.text('Enable location to view awesome birds in your area.'),
-        findsOneWidget,
-      );
-      expect(find.text('Search Location'), findsOneWidget);
+        expect(find.text('Enable Location'), findsNWidgets(2));
+        expect(find.text('Location Access Needed'), findsOneWidget);
+        expect(
+          find.text('Enable location to view awesome birds in your area.'),
+          findsOneWidget,
+        );
+        expect(find.text('Search Location'), findsOneWidget);
 
-      await tester.tap(find.text('Search Location'));
-      expect(searchTapped, isTrue);
+        await tester.tap(find.text('Search Location'));
+        expect(searchTapped, isTrue);
 
-      await tester.tap(find.text('Enable Location').last);
-      expect(enableTapped, isTrue);
-    });
+        await tester.tap(find.text('Enable Location').last);
+        expect(enableTapped, isTrue);
+      },
+    );
 
-    testWidgets('BirdMigrationMapScreen renders polished card without play/pause controls',
-        (tester) async {
-      final now = DateTime(2026, 11, 20);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: BirdMigrationMapScreen(
-            birds: [
-              BirdDateInput(
-                birdId: 'blakit1',
-                commonName: 'Black Kite',
-                imageName: 'blakit1',
-                ebirdSpeciesCode: 'blakit1',
-                startDate: now,
-                endDate: now.add(const Duration(days: 28)),
+    testWidgets('YourAreaLocationDeniedCard fills phone and tablet widths', (
+      tester,
+    ) async {
+      for (final size in [const Size(390, 844), const Size(1200, 900)]) {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: YourAreaLocationDeniedCard(
+                onEnableLocation: () {},
+                onSearchLocation: () {},
               ),
-            ],
-            isPredictFlow: true,
+            ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
 
-      expect(find.text('Black Kite'), findsWidgets);
-      expect(find.text('1 Species'), findsOneWidget);
-      expect(find.byIcon(Icons.play_arrow), findsNothing);
-      expect(find.byIcon(Icons.pause), findsNothing);
+        final cardDecoration = find
+            .descendant(
+              of: find.byType(YourAreaLocationDeniedCard),
+              matching: find.byType(DecoratedBox),
+            )
+            .first;
+        expect(
+          tester.getSize(cardDecoration).width,
+          closeTo(size.width - 32, 1),
+        );
+      }
+
+      await tester.binding.setSurfaceSize(null);
     });
+
+    testWidgets(
+      'BirdMigrationMapScreen renders polished card without play/pause controls',
+      (tester) async {
+        final now = DateTime(2026, 11, 20);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: BirdMigrationMapScreen(
+              birds: [
+                BirdDateInput(
+                  birdId: 'blakit1',
+                  commonName: 'Black Kite',
+                  imageName: 'blakit1',
+                  ebirdSpeciesCode: 'blakit1',
+                  startDate: now,
+                  endDate: now.add(const Duration(days: 28)),
+                ),
+              ],
+              isPredictFlow: true,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Black Kite'), findsWidgets);
+        expect(find.text('1 Species'), findsOneWidget);
+        expect(find.byIcon(Icons.play_arrow), findsNothing);
+        expect(find.byIcon(Icons.pause), findsNothing);
+      },
+    );
   });
 }

@@ -1,8 +1,10 @@
 import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/bird_network_image.dart';
 import '../models/home_models.dart';
@@ -57,8 +59,18 @@ class YourAreaCard extends StatelessWidget {
     final start = now.subtract(Duration(days: weekday));
     final end = start.add(const Duration(days: 6));
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[start.month - 1]} ${start.day} – ${months[end.month - 1]} ${end.day}';
   }
@@ -84,14 +96,17 @@ class YourAreaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-    final borderColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
+    final borderColor = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.08);
     final season = _seasonAppearance(hotspot.seasonTag);
     final activityTitle = hotspot.speciesCount > 25
         ? 'High'
         : (hotspot.speciesCount > 12 ? 'Moderate' : 'Steady');
     final activityColor = hotspot.speciesCount > 25
         ? AppTheme.systemTeal
-        : (hotspot.speciesCount > 12 ? AppTheme.systemYellow : AppTheme.systemGreen);
+        : (hotspot.speciesCount > 12
+              ? AppTheme.systemYellow
+              : AppTheme.systemGreen);
 
     return GestureDetector(
       onTap: onCardTap,
@@ -123,7 +138,8 @@ class YourAreaCard extends StatelessWidget {
                       ),
                       children: [
                         TileLayer(
-                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          urlTemplate:
+                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                           userAgentPackageName: 'com.Group20.SkyTrails',
                         ),
                         CircleLayer(
@@ -132,8 +148,12 @@ class YourAreaCard extends StatelessWidget {
                               point: LatLng(hotspot.lat, hotspot.lon),
                               radius: hotspot.pinRadiusKm * 1000,
                               useRadiusInMeter: true,
-                              color: AppTheme.systemTeal.withValues(alpha: 0.14),
-                              borderColor: AppTheme.systemTeal.withValues(alpha: 0.75),
+                              color: AppTheme.systemTeal.withValues(
+                                alpha: 0.14,
+                              ),
+                              borderColor: AppTheme.systemTeal.withValues(
+                                alpha: 0.75,
+                              ),
                               borderStrokeWidth: 2,
                             ),
                           ],
@@ -148,10 +168,15 @@ class YourAreaCard extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: AppTheme.systemPink,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 2.5),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2.5,
+                                  ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.28),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.28,
+                                      ),
                                       blurRadius: 4,
                                       offset: const Offset(0, 2),
                                     ),
@@ -198,7 +223,11 @@ class YourAreaCard extends StatelessWidget {
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.navigation, size: 12, color: Colors.white),
+                            Icon(
+                              Icons.navigation,
+                              size: 12,
+                              color: Colors.white,
+                            ),
                             SizedBox(width: 5),
                             Text(
                               'Maps',
@@ -352,7 +381,11 @@ class YourAreaCard extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 20),
                       child: Row(
                         children: [
-                          Icon(Icons.flutter_dash, color: AppTheme.systemTeal, size: 22),
+                          Icon(
+                            Icons.flutter_dash,
+                            color: AppTheme.systemTeal,
+                            size: 22,
+                          ),
                           SizedBox(width: 8),
                           Text(
                             'Birds in Your Area',
@@ -373,12 +406,15 @@ class YourAreaCard extends StatelessWidget {
                         separatorBuilder: (_, _) => const SizedBox(width: 14),
                         itemBuilder: (_, index) {
                           final bird = hotspot.birdSpecies[index];
-                          final isFav = favoriteBirdNames
-                              .contains(bird.birdName.toLowerCase());
+                          final isFav = favoriteBirdNames.contains(
+                            bird.birdName.toLowerCase(),
+                          );
                           return _AreaBirdSubcard(
                             bird: bird,
                             isFavorite: isFav,
-                            onTap: onBirdTap != null ? () => onBirdTap!(bird) : null,
+                            onTap: onBirdTap != null
+                                ? () => onBirdTap!(bird)
+                                : null,
                             onToggleFavorite: onToggleFavorite != null
                                 ? () => onToggleFavorite!(bird)
                                 : null,
@@ -414,15 +450,16 @@ class YourAreaLocationDeniedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-    final borderColor =
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
-    final secondaryColor =
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
+    final borderColor = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.08);
+    final secondaryColor = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.65);
 
     return GestureDetector(
       onTap: onEnableLocation,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
+        width: double.infinity,
         constraints: const BoxConstraints(minHeight: 340),
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
         decoration: BoxDecoration(
@@ -459,10 +496,7 @@ class YourAreaLocationDeniedCard extends StatelessWidget {
             const Text(
               'Location Access Needed',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
@@ -481,8 +515,10 @@ class YourAreaLocationDeniedCard extends StatelessWidget {
                 backgroundColor: AppTheme.systemTeal,
                 foregroundColor: Colors.white,
                 shape: const StadiumBorder(),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
               ),
               icon: const Icon(Icons.near_me_rounded, size: 18),
               label: const Text(
@@ -497,8 +533,10 @@ class YourAreaLocationDeniedCard extends StatelessWidget {
                 backgroundColor: AppTheme.systemTeal.withValues(alpha: 0.14),
                 foregroundColor: AppTheme.systemTeal,
                 shape: const StadiumBorder(),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
               ),
               icon: const Icon(Icons.search_rounded, size: 18),
               label: const Text(
@@ -543,7 +581,10 @@ class _InfoBlock extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Text(
                 subtitle,
@@ -653,7 +694,10 @@ class _AreaBirdSubcardState extends State<_AreaBirdSubcard> {
                 top: 10,
                 left: 10,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: badge.color.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(10),
@@ -691,7 +735,10 @@ class _AreaBirdSubcardState extends State<_AreaBirdSubcard> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(14),
