@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../services/location_service.dart';
+import '../services/platform_actions_service.dart';
 import 'permission_dialog_helper.dart';
 
 /// Modal location picker matching iOS `LocationPickerViewController.swift`.
@@ -51,12 +52,27 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
   }
 
   Future<void> _useCurrentLocation() async {
+    final loc = LocationService.instance;
+    if (loc.lastStatus == LocationPermissionStatus.serviceDisabled) {
+      await loc.openLocationSettings();
+      return;
+    }
+    if (loc.shouldDivertToSettingsOnEnable) {
+      await PlatformActionsService.instance.openAppSettings();
+      return;
+    }
+
     setState(() => _isFetchingGps = true);
-    final status = await LocationService.instance.refreshGpsLocation();
+    final status = await loc.refreshGpsLocation();
     if (!mounted) return;
     setState(() => _isFetchingGps = false);
     if (status == LocationPermissionStatus.granted) {
       Navigator.of(context).pop(true);
+    } else if (status == LocationPermissionStatus.serviceDisabled) {
+      await loc.openLocationSettings();
+    } else if (status == LocationPermissionStatus.denied ||
+        status == LocationPermissionStatus.deniedForever) {
+      await PlatformActionsService.instance.openAppSettings();
     } else {
       await showLocationPermissionGuidance(context, status);
     }
@@ -125,7 +141,14 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 ListTile(
                   leading: const Icon(Icons.my_location, color: Color(0xFF007AFF)),
                   title: const Text('Current Location'),
-                  subtitle: const Text('Use GPS coordinates'),
+                  subtitle: Text(
+                    LocationService.instance.shouldDivertToSettingsOnEnable
+                        ? 'Location denied — tap to open App Settings'
+                        : (LocationService.instance.lastStatus ==
+                                LocationPermissionStatus.serviceDisabled
+                            ? 'Location services off — tap to open Settings'
+                            : 'Use GPS coordinates'),
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _isFetchingGps ? null : _useCurrentLocation,
                 ),

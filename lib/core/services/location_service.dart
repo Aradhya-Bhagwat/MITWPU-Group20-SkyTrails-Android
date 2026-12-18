@@ -55,13 +55,16 @@ class LocationService extends ChangeNotifier {
   static const String _homeNameKey = 'home_location_name';
   static const String _manualOverrideKey = 'home_location_manual_override';
   static const String _savedAddressesKey = 'saved_location_addresses';
+  static const String _osPromptedKey = 'location_os_prompted_once';
 
   double? _lat;
   double? _lon;
   String? _locationName;
   bool _isManualOverride = false;
+  bool _hasPromptedOsPermission = false;
   List<SavedLocation> _savedAddresses = [];
   LocationPermissionStatus _lastStatus = LocationPermissionStatus.denied;
+  Future<LocationPermissionStatus>? _inFlightRefresh;
 
   /// Coordinates when explicitly available (manual override or authorized GPS/cached).
   /// Returns `null` when permission is denied/restricted and no manual override is set.
@@ -94,6 +97,7 @@ class LocationService extends ChangeNotifier {
   }
 
   bool get isManualOverride => _isManualOverride;
+  bool get hasPromptedOsPermission => _hasPromptedOsPermission;
   List<SavedLocation> get savedAddresses => List.unmodifiable(_savedAddresses);
   LocationPermissionStatus get lastStatus => _lastStatus;
 
@@ -109,12 +113,19 @@ class LocationService extends ChangeNotifier {
   bool get shouldPromptLocationAccess =>
       !_isManualOverride && isDeniedOrRestricted;
 
+  /// True when the OS prompt has already been shown once (or permanently denied),
+  /// so tapping a location enable action should divert directly to Settings.
+  bool get shouldDivertToSettingsOnEnable =>
+      _lastStatus == LocationPermissionStatus.deniedForever ||
+      (_lastStatus == LocationPermissionStatus.denied && _hasPromptedOsPermission);
+
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
     _lat = prefs.getDouble(_homeLatKey);
     _lon = prefs.getDouble(_homeLonKey);
     _locationName = prefs.getString(_homeNameKey);
     _isManualOverride = prefs.getBool(_manualOverrideKey) ?? false;
+    _hasPromptedOsPermission = prefs.getBool(_osPromptedKey) ?? false;
 
     final savedRaw = prefs.getString(_savedAddressesKey);
     if (savedRaw != null && savedRaw.isNotEmpty) {
@@ -128,11 +139,10 @@ class LocationService extends ChangeNotifier {
       }
     }
 
-    if (!_isManualOverride) {
-      // Refresh in background so app startup never blocks on GPS or permission prompts.
-      unawaited(refreshGpsLocation());
-    } else {
-      unawaited(_syncPermissionStatusOnly());
+    // Check current OS status silently without triggering any OS popup during startup.
+    await _syncPermissionStatusOnly();
+    if (!_isManualOverride && _lastStatus == LocationPermissionStatus.granted) {
+      unawaited(refreshGpsLocation(requestPermission: false));
     }
   }
 
@@ -170,6 +180,14 @@ class LocationService extends ChangeNotifier {
     }
   }
 
+  Future<void> _markOsPrompted() async {
+    _hasPromptedOsPermission = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_osPromptedKey, true);
+    } catch (_) {}
+  }
+
   /// Checks OS permission on app resume and automatically refreshes if granted in Settings.
   Future<void> syncPermissionOnResume() async {
     final prev = _lastStatus;
@@ -193,6 +211,21 @@ class LocationService extends ChangeNotifier {
 
   Future<LocationPermissionStatus> refreshGpsLocation({
     bool requestPermission = true,
+  }) {
+    final existing = _inFlightRefresh;
+    if (existing != null) return existing;
+
+    final future = _performRefreshGpsLocation(
+      requestPermission: requestPermission,
+    ).whenComplete(() {
+      _inFlightRefresh = null;
+    });
+    _inFlightRefresh = future;
+    return future;
+  }
+
+  Future<LocationPermissionStatus> _performRefreshGpsLocation({
+    required bool requestPermission,
   }) async {
     final prevStatus = _lastStatus;
     try {
@@ -204,7 +237,10 @@ class LocationService extends ChangeNotifier {
       }
 
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied && requestPermission) {
+      if (permission == LocationPermission.denied &&
+          requestPermission &&
+          !_hasPromptedOsPermission) {
+        await _markOsPrompted();
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied) {
@@ -213,6 +249,7 @@ class LocationService extends ChangeNotifier {
         return _lastStatus;
       }
       if (permission == LocationPermission.deniedForever) {
+        await _markOsPrompted();
         _lastStatus = LocationPermissionStatus.deniedForever;
         if (prevStatus != _lastStatus) notifyListeners();
         return _lastStatus;
@@ -341,14 +378,17 @@ class LocationService extends ChangeNotifier {
     _lon = null;
     _locationName = null;
     _isManualOverride = false;
+    _hasPromptedOsPermission = false;
     _savedAddresses = [];
     _lastStatus = LocationPermissionStatus.denied;
+    _inFlightRefresh = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_homeLatKey);
     await prefs.remove(_homeLonKey);
     await prefs.remove(_homeNameKey);
     await prefs.remove(_manualOverrideKey);
     await prefs.remove(_savedAddressesKey);
+    await prefs.remove(_osPromptedKey);
   }
 
   @visibleForTesting
