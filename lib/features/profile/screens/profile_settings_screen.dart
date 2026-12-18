@@ -6,7 +6,6 @@ import '../../../core/services/platform_actions_service.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/in_app_browser_screen.dart';
-import '../../auth/screens/terms_screen.dart';
 import '../../auth/services/user_session.dart';
 import '../../identification/services/identification_manager.dart';
 import '../../watchlist/services/watchlist_repository.dart';
@@ -22,6 +21,23 @@ class ProfileSettingsScreen extends StatefulWidget {
 class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   static const String _privacyUrl =
       'https://skytrails-chi.vercel.app/privacy';
+  static const String _termsUrl =
+      'https://skytrails-chi.vercel.app/terms';
+  static const String _supportUrl =
+      'https://skytrails-chi.vercel.app/support';
+  static const String _contactUrl =
+      'https://skytrails-chi.vercel.app/contact';
+
+  void _openWebPage(String url, String title) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => InAppBrowserScreen(
+          url: url,
+          title: title,
+        ),
+      ),
+    );
+  }
 
   String _selectedColorMode = ThemeService.instance.colorMode;
   bool _isBusy = false;
@@ -298,29 +314,28 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         title: 'Privacy Policy',
                         icon: Icons.pan_tool_outlined,
                         backgroundColor: rowBg,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const InAppBrowserScreen(
-                                url: _privacyUrl,
-                                title: 'Privacy Policy',
-                              ),
-                            ),
-                          );
-                        },
+                        onTap: () => _openWebPage(_privacyUrl, 'Privacy Policy'),
                       ),
                       const SizedBox(height: 10),
                       _ActionRow(
                         title: 'Terms & Conditions',
                         icon: Icons.description_outlined,
                         backgroundColor: rowBg,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const TermsScreen(),
-                            ),
-                          );
-                        },
+                        onTap: () => _openWebPage(_termsUrl, 'Terms of Service'),
+                      ),
+                      const SizedBox(height: 10),
+                      _ActionRow(
+                        title: 'Help & Support',
+                        icon: Icons.help_outline,
+                        backgroundColor: rowBg,
+                        onTap: () => _openWebPage(_supportUrl, 'Support'),
+                      ),
+                      const SizedBox(height: 10),
+                      _ActionRow(
+                        title: 'Contact Us',
+                        icon: Icons.mail_outline,
+                        backgroundColor: rowBg,
+                        onTap: () => _openWebPage(_contactUrl, 'Contact'),
                       ),
                       const SizedBox(height: 10),
                       _ResetRow(
