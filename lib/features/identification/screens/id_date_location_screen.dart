@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/services/platform_actions_service.dart';
 import '../../../core/widgets/location_picker_sheet.dart';
 import '../../../core/widgets/permission_dialog_helper.dart';
 import '../models/identification_models.dart';
@@ -138,8 +139,19 @@ class _IdDateLocationScreenState extends State<IdDateLocationScreen> {
                           ),
                           title: const Text('Use Current Location'),
                           onTap: () async {
-                            final status = await LocationService.instance
-                                .refreshGpsLocation();
+                            final loc = LocationService.instance;
+                            if (loc.lastStatus ==
+                                LocationPermissionStatus.serviceDisabled) {
+                              await loc.openLocationSettings();
+                              return;
+                            }
+                            if (loc.shouldDivertToSettingsOnEnable) {
+                              await PlatformActionsService.instance
+                                  .openAppSettings();
+                              return;
+                            }
+
+                            final status = await loc.refreshGpsLocation();
                             if (!context.mounted) return;
                             if (status == LocationPermissionStatus.granted) {
                               setState(
@@ -151,6 +163,15 @@ class _IdDateLocationScreenState extends State<IdDateLocationScreen> {
                                 LocationService.instance.lat,
                                 LocationService.instance.lon,
                               );
+                            } else if (status ==
+                                LocationPermissionStatus.serviceDisabled) {
+                              await loc.openLocationSettings();
+                            } else if (status ==
+                                    LocationPermissionStatus.denied ||
+                                status ==
+                                    LocationPermissionStatus.deniedForever) {
+                              await PlatformActionsService.instance
+                                  .openAppSettings();
                             } else {
                               await showLocationPermissionGuidance(
                                 context,
