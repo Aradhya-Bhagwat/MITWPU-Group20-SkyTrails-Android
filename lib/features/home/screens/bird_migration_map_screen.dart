@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import 'package:material_ui/material_ui.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_theme.dart';

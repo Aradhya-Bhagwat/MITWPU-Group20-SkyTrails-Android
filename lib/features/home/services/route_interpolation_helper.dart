@@ -38,7 +38,9 @@ class RouteInterpolationHelper {
     for (var i = 0; i < coordinates.length - 1; i++) {
       final a = _toMercator(coordinates[i]);
       final b = _toMercator(coordinates[i + 1]);
-      final len = math.hypot(b.x - a.x, b.y - a.y);
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      final len = math.sqrt(dx * dx + dy * dy);
       segmentLengths.add(len);
       totalLength += len;
     }
